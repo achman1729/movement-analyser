@@ -1,17 +1,30 @@
-# Purpose: Checks the project on GitHub after every push and pull request.
-# How it works: The "check" job does the quick checks and the unit tests, on a fresh computer.
+# Purpose: Checks the project on GitHub, for every pull request and for release.
+# How it works: The "check" job runs on a fresh computer, each time a pull request is opened or gets
+# new commits. It does the quick checks and the unit tests, then SonarQube scans the code. The scan
+# needs the secret SONAR_TOKEN.
 name: CI
 
 on:
   push:
+    branches: [release]
   pull_request:
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # GitHub keeps secrets away from pull requests that come from someone else's copy (a fork).
+      HAS_SECRETS: >-
+        ${{ github.event_name == 'push' ||
+        github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
+      # The whole history, so SonarQube can tell which lines are new.
       - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
+        with:
+          fetch-depth: 0
+      # Pinned to one exact commit, so nobody can change what this step runs.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12
       - uses: actions/setup-node@v5
@@ -19,8 +32,21 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Sonar's own rules are part of this, so `pnpm lint` finds most of its issues on a laptop too.
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm build
+      # Pinned to one exact commit, because this step gets to see the token.
+      - name: Scan with SonarQube
+        if: env.HAS_SECRETS == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Fail on any SonarQube issue
+        if: env.HAS_SECRETS == 'true'
+        run: node scripts/check-sonar.mjs
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
