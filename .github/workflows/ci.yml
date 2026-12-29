@@ -1,5 +1,7 @@
 # Purpose: Checks the project on GitHub after every push and pull request.
-# How it works: The "check" job does the quick checks and the unit tests, on a fresh computer.
+# How it works: The "check" job does the quick checks and the unit tests, on a fresh computer. For
+# release, and pull requests into it, SonarQube then checks the code too. Its free plan doesn't cover
+# other branches. That part needs the secret SONAR_TOKEN.
 name: CI
 
 on:
@@ -9,8 +11,18 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # GitHub keeps secrets away from pull requests that come from someone else's copy (a fork).
+      USE_SONAR: >-
+        ${{ (github.event_name == 'push' && github.ref_name == 'release') ||
+        (github.base_ref == 'release' &&
+        github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
+      # The whole history, so SonarQube can tell which lines are new.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       # Pinned to one exact commit, so nobody can change what this step runs.
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
@@ -23,5 +35,17 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm build
+      # Pinned to one exact commit, because this step gets to see the token.
+      - name: Scan with SonarQube
+        if: env.USE_SONAR == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Fail on critical or high issues
+        if: env.USE_SONAR == 'true'
+        run: node scripts/check-sonar.mjs
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
