@@ -9,7 +9,7 @@ trigger:
   projectIdentifier: movement_analyser
   pipelineIdentifier: movement_analyser
   # Use pipeline.yaml as it is on the pull request's own branch.
-  pipelineBranchName: <+trigger.branch>
+  pipelineBranchName: <+trigger.sourceBranch>
   source:
     type: Webhook
     spec:
