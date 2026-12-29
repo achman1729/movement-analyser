@@ -7,11 +7,20 @@
 /** Longest side of the frames handed to the model, in pixels. It works on 256 × 256 crops anyway. */
 const MAX_SIDE = 1280
 
+/** One picture from the video. */
+export interface VideoFrameImage {
+  bitmap: ImageBitmap
+  /** When this frame starts in the video, in seconds, or null if the browser didn't say. */
+  start: number | null
+}
+
 /** Waits a while, then gives null. */
 const wait = (ms: number) => new Promise<null>((resolve) => setTimeout(resolve, ms, null))
 
 /** Returns a function that reads the frame at a given time, shrunk to a size the model can use. */
-export function createFrameReader(video: HTMLVideoElement): (time: number) => Promise<ImageBitmap> {
+export function createFrameReader(
+  video: HTMLVideoElement,
+): (time: number) => Promise<VideoFrameImage> {
   // One small canvas is reused for every frame. A video that is already small keeps its size.
   const scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight))
   const canvas = document.createElement('canvas')
@@ -39,6 +48,6 @@ export function createFrameReader(video: HTMLVideoElement): (time: number) => Pr
     misses = start === null ? misses + 1 : 0
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-    return createImageBitmap(canvas)
+    return { bitmap: await createImageBitmap(canvas), start }
   }
 }
