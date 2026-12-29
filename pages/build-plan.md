@@ -253,7 +253,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 2: Move detection into a Web Worker**
 
   The page stays responsive while the model works.
-- [ ] **Feature 3: Add a model switch and a timing panel**
+- [x] **Feature 3: Add a model switch and a timing panel**
 
   Switch between lite, full and heavy. The panel shows ms per frame and the total time.
 - [ ] **Feature 4: Compare the model speeds**
