@@ -260,6 +260,10 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Note ms per frame for each model on your phone and laptop.
 
+- [ ] **Feature 5: Cover everything with tests**
+
+  Unit tests cover all plain code and Playwright covers the page in Chrome. The checks on GitHub fail below 100%.
+
 ### Epic 4: Replay and save the set
 
 - [ ] **Feature 1: Save the joints**
@@ -276,10 +280,10 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 - [ ] **Feature 1: Test the app with Playwright**
 
-  Run the whole app in Chrome on a 3-second clip.
+  Run the whole app in Chrome on a 3-second clip. This comes early, with Feature 5 of Epic 3.
 - [ ] **Feature 2: Run the browser tests on GitHub**
 
-  Make them pass on every push. They use a drawn test clip, so the repository can stay public.
+  Make them pass on every push. They use a drawn test clip, so the repository can stay public. This comes early too, with Feature 5 of Epic 3.
 - [ ] **Feature 3: Check the app in Safari**
 
   Fix how pictures reach the model, then try the app in Safari itself.
