@@ -220,13 +220,13 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 ### Epic 1: Setup app
 
-- [ ] **Feature 1: Scaffold the repo**
+- [x] **Feature 1: Scaffold the repo**
 
   Vite, React, TypeScript, ESLint, Prettier and Vitest, with GitHub Actions running tests.
-- [ ] **Feature 2: Download the pose models**
+- [x] **Feature 2: Download the pose models**
 
   The lite, full and heavy models go into `/public/models`.
-- [ ] **Feature 3: Add Snyk and SonarQube**
+- [x] **Feature 3: Add Snyk and SonarQube**
 
   Snyk looks for known security problems in the packages and in your own code, on every pull request. SonarQube Cloud scans the code on every pull request, and any open issue fails the check. Both need your accounts and the secrets `SNYK_TOKEN` and `SONAR_TOKEN`.
 - [ ] **Feature 4: Configure Harness**
