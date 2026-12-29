@@ -1,16 +1,14 @@
 /**
  * Purpose: Loads MediaPipe's Pose Landmarker, the model that finds the joints.
  * How it works: It checks that the browser and the model file are ready, then starts the model on
- * the graphics card. If that fails, it tries again on the processor, which is slower.
+ * the graphics card. If that fails, it tries again on the processor, which is slower. This runs
+ * inside the pose worker.
  */
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { Delegate, ModelVariant } from './messages'
 
-/** MediaPipe's three model sizes. A bigger one is slower but more accurate. */
-export type ModelVariant = 'lite' | 'full' | 'heavy'
-/** Where the model runs: on the graphics card or on the processor. */
-export type Delegate = 'GPU' | 'CPU'
-
-const base = import.meta.env.BASE_URL
+/** The app's full address. Vite's dev server refuses to load the runtime from a path like "/wasm". */
+const base = new URL(import.meta.env.BASE_URL, self.location.origin).href
 
 /** Fails early with a clear message if `pnpm models` hasn't been run yet. */
 async function assertModelExists(url: string): Promise<void> {
@@ -24,9 +22,9 @@ async function assertModelExists(url: string): Promise<void> {
   }
 }
 
-/** MediaPipe reads pictures through WebGL, even when the model itself runs on the CPU. */
+/** MediaPipe reads frames through WebGL, even when the model itself runs on the CPU. */
 function assertWebGl(): void {
-  if (!document.createElement('canvas').getContext('webgl2')) {
+  if (!new OffscreenCanvas(1, 1).getContext('webgl2')) {
     throw new Error(
       'MediaPipe needs WebGL, which is off in this browser. Turn on hardware acceleration in its settings, or update it.',
     )
@@ -34,8 +32,8 @@ function assertWebGl(): void {
 }
 
 /**
- * Creates a Pose Landmarker for whole videos (VIDEO mode), on the GPU when the browser allows it
- * and on the CPU otherwise.
+ * Creates a Pose Landmarker for whole videos (VIDEO mode), on the GPU when the
+ * browser allows it and on the CPU otherwise.
  */
 export async function loadPoseLandmarker(
   variant: ModelVariant,
@@ -43,16 +41,21 @@ export async function loadPoseLandmarker(
   assertWebGl()
   const modelAssetPath = `${base}models/pose_landmarker_${variant}.task`
   await assertModelExists(modelAssetPath)
-  const wasm = await FilesetResolver.forVisionTasks(`${base}wasm`)
+  // "true" picks the module build of the runtime, the only one a module worker can load.
+  const wasm = await FilesetResolver.forVisionTasks(`${base}wasm`, true)
 
   /** Starts the model on the GPU or the CPU. */
   const create = (delegate: Delegate) =>
-    PoseLandmarker.createFromOptions(wasm, {
-      baseOptions: { modelAssetPath, delegate },
-      // Follow one person from frame to frame, instead of searching each picture from scratch.
-      runningMode: 'VIDEO',
-      numPoses: 1,
-    })
+    PoseLandmarker.createFromOptions(
+      // The runtime has to run afresh for each attempt, and a module only runs once per address.
+      { ...wasm, wasmLoaderPath: `${wasm.wasmLoaderPath}?${delegate}` },
+      {
+        baseOptions: { modelAssetPath, delegate },
+        // Follow one person from frame to frame, instead of searching each picture from scratch.
+        runningMode: 'VIDEO',
+        numPoses: 1,
+      },
+    )
   try {
     return { landmarker: await create('GPU'), delegate: 'GPU' }
   } catch (gpuError) {
