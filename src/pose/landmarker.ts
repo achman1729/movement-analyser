@@ -34,7 +34,7 @@ function assertWebGl(): void {
 }
 
 /**
- * Creates a Pose Landmarker for single pictures (IMAGE mode), on the GPU when the browser allows it
+ * Creates a Pose Landmarker for whole videos (VIDEO mode), on the GPU when the browser allows it
  * and on the CPU otherwise.
  */
 export async function loadPoseLandmarker(
@@ -49,7 +49,8 @@ export async function loadPoseLandmarker(
   const create = (delegate: Delegate) =>
     PoseLandmarker.createFromOptions(wasm, {
       baseOptions: { modelAssetPath, delegate },
-      runningMode: 'IMAGE',
+      // Follow one person from frame to frame, instead of searching each picture from scratch.
+      runningMode: 'VIDEO',
       numPoses: 1,
     })
   try {
