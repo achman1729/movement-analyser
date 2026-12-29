@@ -250,7 +250,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 1: Read every frame**
 
   Step through the video at 30 or 60 fps with rising timestamps, a progress bar and a cancel button.
-- [ ] **Feature 2: Move detection into a Web Worker**
+- [x] **Feature 2: Move detection into a Web Worker**
 
   The page stays responsive while the model works.
 - [ ] **Feature 3: Add a model switch and a timing panel**
