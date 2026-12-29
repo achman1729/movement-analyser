@@ -6,7 +6,7 @@ trigger:
   name: Pull request
   identifier: pull_request
   orgIdentifier: default
-  projectIdentifier: movement_analyser
+  projectIdentifier: default_project
   pipelineIdentifier: movement_analyser
   # Use pipeline.yaml as it is on the pull request's own branch.
   pipelineBranchName: <+trigger.sourceBranch>

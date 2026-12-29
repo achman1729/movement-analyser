@@ -8,7 +8,7 @@ pipeline:
   name: Movement analyser
   identifier: movement_analyser
   orgIdentifier: default
-  projectIdentifier: movement_analyser
+  projectIdentifier: default_project
   properties:
     ci:
       codebase:
