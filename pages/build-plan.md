@@ -235,7 +235,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 ### Epic 2: Draw skeleton on a canvas over the video
 
-- [ ] **Feature 1: Run Pose Landmarker on the paused frame**
+- [x] **Feature 1: Run Pose Landmarker on the paused frame**
 
   Load a clip, pause it and find the joints in that frame.
 - [ ] **Feature 2: Draw the skeleton on a canvas over the video**
