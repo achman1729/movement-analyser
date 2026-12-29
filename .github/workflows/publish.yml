@@ -65,4 +65,5 @@ jobs:
         with:
           node-version-file: .nvmrc
       # "--dev" because every package here is a build tool, and Snyk skips those otherwise.
-      - run: npx --yes snyk@1.1310.0 monitor --dev
+      # "--all-projects" because Snyk asks for it when a folder has a pnpm-workspace.yaml.
+      - run: npx --yes snyk@1.1310.0 monitor --all-projects --dev
