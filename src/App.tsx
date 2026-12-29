@@ -1,32 +1,42 @@
 /**
- * Purpose: The whole page: choose a clip, pause it, and see your joints drawn on that frame.
- * How it works: The pose model loads once, when the page opens. Each time the video stops on a
- * frame, that frame goes through the model, and the skeleton is drawn on a canvas that lies exactly
- * over the video. Material UI's components do the styling, with the theme
- * in ui/theme.ts.
+ * Purpose: The whole page: choose a clip, analyse it, then pause anywhere to see your joints.
+ * How it works: `status` says what the app is doing, and the page shows whatever fits that. Analyse
+ * takes every frame through the model (video/analyseVideo.ts). After that, each time the video stops
+ * on a frame, the joints found there are drawn on a canvas that lies exactly over the video.
+ * Material UI's components do the styling, with the theme in ui/theme.ts.
  */
-import type { PoseLandmarker } from '@mediapipe/tasks-vision'
-import { Alert, Box, Container, Paper, Stack, TextField, Typography } from '@mui/material'
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  LinearProgress,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
+import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { sideAngles } from './engine/angles'
+import { frameIndexAt, frameTime, type Recording } from './engine/recording'
 import type { Skeleton } from './engine/types'
-import { type Delegate, loadPoseLandmarker } from './pose/landmarker'
-import { fromMediaPipe } from './pose/mapping'
+import { ChoiceField } from './ui/ChoiceField'
 import { drawSkeleton } from './ui/drawSkeleton'
+import { analyseVideo } from './video/analyseVideo'
 
-/** Whether the pose model is ready to use. */
-type Model =
-  { step: 'loading' } | { step: 'ready'; delegate: Delegate } | { step: 'failed'; message: string }
+// The choices in the drop-down list: the value the app uses, then the text people see.
+const FRAME_RATES: [number, string][] = [
+  [30, '30'],
+  [60, '60'],
+]
 
-/** What the model found in the frame on screen. */
-interface FrameResult {
-  /** Where the frame sits in the video, in seconds. */
-  time: number
-  /** How long the model took, in milliseconds. */
-  ms: number
-  /** The joints, or null when nobody was found. */
-  skeleton: Skeleton | null
-}
+/** What the app is doing with the chosen video. Each step carries only the details it needs. */
+type Status =
+  | { step: 'idle' }
+  | { step: 'loading' }
+  | { step: 'running'; done: number; total: number }
+  | { step: 'done'; recording: Recording }
+  | { step: 'failed'; message: string }
 
 /** The video and the drawing fill the same box, one on top of the other. */
 const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
@@ -52,62 +62,23 @@ function describe(skeleton: Skeleton | null): string {
 }
 
 export default function App() {
+  // The video and canvas on the page, and the switch that cancels a running analysis.
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const landmarkerRef = useRef<PoseLandmarker | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
-  const [model, setModel] = useState<Model>({ step: 'loading' })
+  // What you chose.
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
-  // The video's width divided by its height. Until it's known, keep a wide space free.
-  const [shape, setShape] = useState(16 / 9)
-  const [unplayable, setUnplayable] = useState(false)
-  const [result, setResult] = useState<FrameResult | null>(null)
+  const [fps, setFps] = useState(30)
 
-  /** Finds the joints in the frame on screen, if the video is standing still. */
-  const analyseFrame = useCallback(() => {
-    const video = videoRef.current
-    const landmarker = landmarkerRef.current
-    // Below HAVE_CURRENT_DATA the browser has no picture to give yet.
-    if (!video?.paused || !landmarker || video.readyState < video.HAVE_CURRENT_DATA) return
-    const start = performance.now()
-    // The model returns a list of people. It looks for one, so take the first.
-    const landmarks = landmarker.detect(video).landmarks[0]
-    const ms = performance.now() - start
-    const skeleton = landmarks
-      ? fromMediaPipe(landmarks, video.videoWidth, video.videoHeight)
-      : null
-    draw(canvasRef.current, skeleton)
-    setResult({ time: video.currentTime, ms, skeleton })
-  }, [])
+  // What the app knows so far. `aspect` is the video's width divided by its height, once it's loaded.
+  const [aspect, setAspect] = useState<number | null>(null)
+  const [status, setStatus] = useState<Status>({ step: 'idle' })
+  // The frame the video stands still on, or null while it plays.
+  const [frameIndex, setFrameIndex] = useState<number | null>(null)
 
-  // Load the model when the page opens, and give its memory back when the page goes away.
-  useEffect(() => {
-    let closed = false
-    loadPoseLandmarker('full').then(
-      ({ landmarker, delegate }) => {
-        if (closed) {
-          landmarker.close()
-          return
-        }
-        landmarkerRef.current = landmarker
-        setModel({ step: 'ready', delegate })
-        // A clip may already be waiting on its first frame.
-        analyseFrame()
-      },
-      (error: unknown) => {
-        if (closed) return
-        setModel({
-          step: 'failed',
-          message: error instanceof Error ? error.message : String(error),
-        })
-      },
-    )
-    return () => {
-      closed = true
-      landmarkerRef.current?.close()
-      landmarkerRef.current = null
-    }
-  }, [analyseFrame])
+  const busy = status.step === 'loading' || status.step === 'running'
+  const recording = status.step === 'done' ? status.recording : null
 
   // Release the previous video file when a new one is chosen.
   useEffect(() => {
@@ -115,19 +86,29 @@ export default function App() {
     return () => URL.revokeObjectURL(videoUrl)
   }, [videoUrl])
 
-  /** Wipes the drawing and the result, because they belong to a frame that has gone. */
-  function clearResult() {
+  /** Shows the joints found in the frame the video stopped on, once the clip is analysed. */
+  function showFrame() {
+    const video = videoRef.current
+    if (!recording || !video?.paused) return
+    const index = frameIndexAt(video.currentTime, recording.fps, recording.frames.length)
+    draw(canvasRef.current, recording.frames[index])
+    setFrameIndex(index)
+  }
+
+  /** Wipes the drawing and the angles, because they belong to a frame that has gone. */
+  function clearFrame() {
     draw(canvasRef.current, null)
-    setResult(null)
+    setFrameIndex(null)
   }
 
   /** A clip was chosen: show it, and forget everything about the previous one. */
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    clearResult()
-    setUnplayable(false)
+    clearFrame()
     setVideoUrl(URL.createObjectURL(file))
+    setAspect(null)
+    setStatus({ step: 'idle' })
   }
 
   /** The browser has opened the video and knows its size, so the canvas can take the same size. */
@@ -137,13 +118,55 @@ export default function App() {
     if (!video || !canvas) return
     // Some browsers open a video they can't show, with a width of 0.
     if (!video.videoWidth) {
-      setUnplayable(true)
+      handleUnplayable()
       return
     }
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
-    setShape(video.videoWidth / video.videoHeight)
+    setAspect(video.videoWidth / video.videoHeight)
   }
+
+  /** The browser can't show this file at all. */
+  function handleUnplayable() {
+    const message = "This browser can't play this video. It may be HEVC: film in H.264 instead."
+    setStatus({ step: 'failed', message })
+  }
+
+  /** The Analyse button: takes the whole video through the model and shows the progress. */
+  async function handleAnalyse() {
+    const video = videoRef.current
+    if (!video) return
+    const controller = new AbortController()
+    abortRef.current = controller
+    setStatus({ step: 'loading' })
+    clearFrame()
+    try {
+      const result = await analyseVideo(
+        video,
+        {
+          variant: 'full',
+          fps,
+          onFrame: (done, total, skeleton) => {
+            draw(canvasRef.current, skeleton)
+            setStatus({ step: 'running', done, total })
+          },
+        },
+        controller.signal,
+      )
+      setStatus({ step: 'done', recording: result })
+    } catch (error) {
+      clearFrame()
+      // Pressing Cancel ends up here too, but that isn't a problem to report.
+      if (controller.signal.aborted) setStatus({ step: 'idle' })
+      else {
+        const message = error instanceof Error ? error.message : String(error)
+        setStatus({ step: 'failed', message })
+      }
+    }
+  }
+
+  // Until the video's shape is known, keep a wide space free for it.
+  const shape = aspect ?? 16 / 9
 
   return (
     <Container component="main" maxWidth="md" sx={{ py: 2 }}>
@@ -153,7 +176,7 @@ export default function App() {
             Movement analyser
           </Typography>
           <Typography color="textSecondary">
-            Pause the video anywhere, and the app draws your joints on that frame.
+            Analyse a whole set, then pause anywhere to see your joints in that frame.
           </Typography>
         </Box>
 
@@ -161,18 +184,47 @@ export default function App() {
           type="file"
           fullWidth
           label="Video"
+          disabled={busy}
           onChange={handleFile}
           // A file field always shows some text, so keep its label above that.
           slotProps={{ htmlInput: { accept: 'video/*' }, inputLabel: { shrink: true } }}
         />
 
-        {model.step === 'loading' && <Typography role="status">Loading the model…</Typography>}
-        {model.step === 'failed' && <Alert severity="error">{model.message}</Alert>}
-        {unplayable && (
-          <Alert severity="error">
-            This browser can&apos;t play this video. It may be HEVC: film in H.264 instead.
-          </Alert>
-        )}
+        <ChoiceField
+          label="Frames per second"
+          value={fps}
+          choices={FRAME_RATES}
+          disabled={busy}
+          onChange={setFps}
+        />
+
+        {/* Start or cancel, and how far along it is. */}
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          {busy ? (
+            <Button variant="outlined" onClick={() => abortRef.current?.abort()}>
+              Cancel
+            </Button>
+          ) : (
+            <Button variant="contained" onClick={handleAnalyse} disabled={!aspect}>
+              Analyse
+            </Button>
+          )}
+          {status.step === 'loading' && <Typography role="status">Loading the model…</Typography>}
+          {status.step === 'running' && (
+            <>
+              <LinearProgress
+                variant="determinate"
+                value={(100 * status.done) / status.total}
+                aria-label="Frames analysed"
+                sx={{ flexGrow: 1 }}
+              />
+              <Typography>
+                {status.done} of {status.total} frames
+              </Typography>
+            </>
+          )}
+        </Stack>
+        {status.step === 'failed' && <Alert severity="error">{status.message}</Alert>}
 
         {videoUrl ? (
           // As wide as the page, but never taller than three quarters of the screen.
@@ -191,16 +243,15 @@ export default function App() {
               component="video"
               ref={videoRef}
               src={videoUrl}
-              controls
+              controls={!busy}
               muted
               playsInline
               preload="auto"
               onLoadedMetadata={handleLoadedMetadata}
-              onError={() => setUnplayable(true)}
-              onLoadedData={analyseFrame}
-              onSeeked={analyseFrame}
-              onPause={analyseFrame}
-              onPlay={clearResult}
+              onError={handleUnplayable}
+              onSeeked={showFrame}
+              onPause={showFrame}
+              onPlay={clearFrame}
               sx={LAYER}
             />
             {/* Clicks go through the drawing, so the video's own controls still work. */}
@@ -215,13 +266,21 @@ export default function App() {
           <Typography color="textSecondary">Choose a side-view video of a set to start.</Typography>
         )}
 
-        {result && model.step === 'ready' && (
+        {recording && (
           <Paper component="section" variant="outlined" sx={{ p: 2 }}>
             <Typography>
-              Frame at {result.time.toFixed(2)} s · the model took {Math.round(result.ms)} ms on the{' '}
-              {model.delegate}
+              Person found in {recording.frames.filter((skeleton) => skeleton !== null).length} of{' '}
+              {recording.frames.length} frames.
             </Typography>
-            <Typography>{describe(result.skeleton)}</Typography>
+            {frameIndex !== null && (
+              <>
+                <Typography>
+                  Frame {frameIndex + 1} of {recording.frames.length} ·{' '}
+                  {frameTime(frameIndex, recording.fps).toFixed(2)} s
+                </Typography>
+                <Typography>{describe(recording.frames[frameIndex])}</Typography>
+              </>
+            )}
           </Paper>
         )}
       </Stack>
