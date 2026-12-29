@@ -229,9 +229,9 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 3: Add Snyk and SonarQube**
 
   Snyk looks for known security problems in the packages and in your own code, on every pull request. SonarQube Cloud scans the code on every pull request, and any open issue fails the check. Both need your accounts and the secrets `SNYK_TOKEN` and `SONAR_TOKEN`.
-- [ ] **Feature 4: Configure Harness**
+- [x] **Feature 4: Configure Harness**
 
-  Connect the repository to Harness, and let a pipeline run the project’s checks on every pull request.
+  On every pull request, a Harness pipeline runs the same checks as GitHub, Snyk and SonarQube included. Its trigger and the two secrets are saved in Harness.
 
 ### Epic 2: Draw skeleton on a canvas over the video
 
