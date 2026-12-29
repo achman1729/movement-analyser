@@ -12,7 +12,7 @@
 | `feature/…` | Its epic’s branch | Its epic’s branch, squashed into one commit |
 | `epic/…` | `release` | `release`, as a merge, when the epic is finished |
 | `release` | Your first commit | Nowhere. It gets one merge for each finished epic. |
-| `main` | Your first commit | Nowhere. It holds the first version of the code for Epics 1 to 4, and each feature copies its part from there. |
+| `main` | Your first commit | Nowhere. It holds the first version of the code for Epics 1, 2, 4 and 5, and each feature copies its part from there. |
 | `docs` | Nothing: it has its own history | Nowhere. It holds the documentation page, and every push updates the page. |
 
 Three rules keep this working:
@@ -31,14 +31,15 @@ The middle number of a version is the epic’s number:
 | --- | --- | --- |
 | Epic 1: Setup app | `epic/setup-app` | `v0.1.0` |
 | Epic 2: Draw skeleton on a canvas over the video | `epic/draw-skeleton` | `v0.2.0` |
-| Epic 3: Analyse the whole video | `epic/analyse-whole-video` | `v0.3.0` |
-| Epic 4: Replay and save the set | `epic/replay-and-save-set` | `v0.4.0` |
-| Epic 5: Test in real browsers | `epic/test-in-real-browsers` | `v0.5.0` |
-| Epic 6: Measure the joint angles | `epic/measure-joint-angles` | `v0.6.0` |
-| Epic 7: Check the knee angle by hand | `epic/check-knee-angle` | `v0.7.0` |
-| Epic 8: Count and measure reps | `epic/count-and-measure-reps` | `v0.8.0` |
-| Epic 9: Check squat form | `epic/check-squat-form` | `v0.9.0` |
-| Epic 10: Take it to the gym | `epic/take-it-to-gym` | `v0.10.0` |
+| Epic 3: Put the app online | `epic/put-app-online` | `v0.3.0` |
+| Epic 4: Analyse the whole video | `epic/analyse-whole-video` | `v0.4.0` |
+| Epic 5: Replay and save the set | `epic/replay-and-save-set` | `v0.5.0` |
+| Epic 6: Test in real browsers | `epic/test-in-real-browsers` | `v0.6.0` |
+| Epic 7: Measure the joint angles | `epic/measure-joint-angles` | `v0.7.0` |
+| Epic 8: Check the knee angle by hand | `epic/check-knee-angle` | `v0.8.0` |
+| Epic 9: Count and measure reps | `epic/count-and-measure-reps` | `v0.9.0` |
+| Epic 10: Check squat form | `epic/check-squat-form` | `v0.10.0` |
+| Epic 11: Take it to the gym | `epic/take-it-to-gym` | `v0.11.0` |
 
 `v1.0.0` is for the finished version 1, once every target in the build plan is met.
 

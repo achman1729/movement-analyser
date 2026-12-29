@@ -16,7 +16,7 @@
 <g fill="none" stroke="var(--edge)" stroke-width="1.25">
 <path d="M214 268H326"></path><path d="M326 268H690" stroke-dasharray="4 4"></path><path d="M214 196V244" marker-end="url(#release-arrow)"></path><path d="M326 196V244" marker-end="url(#release-arrow)"></path><path d="M410 268V188" stroke-dasharray="4 4" marker-end="url(#release-arrow)"></path><path d="M506 188V244" stroke-dasharray="4 4" marker-end="url(#release-arrow)"></path><path d="M604 268V188" stroke-dasharray="4 4" marker-end="url(#release-arrow)"></path><path d="M690 188V244" stroke-dasharray="4 4" marker-end="url(#release-arrow)"></path><path d="M474 104V156" stroke-dasharray="4 4" marker-end="url(#release-arrow)"></path><path d="M656 104V156" stroke-dasharray="4 4" marker-end="url(#release-arrow)"></path></g>
 <g>
-<rect x="168" y="148" width="204" height="48" rx="8" fill="var(--card)" stroke="var(--edge)" stroke-width="1.25" stroke-dasharray="none"></rect><text x="270" y="169" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Epics 1 to 4</text>
+<rect x="168" y="148" width="204" height="48" rx="8" fill="var(--card)" stroke="var(--edge)" stroke-width="1.25" stroke-dasharray="none"></rect><text x="270" y="169" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">Epics 1, 2, 4 and 5</text>
 <text x="270" y="186" text-anchor="middle" fill="var(--ink)">rebuilt from main, one by one</text>
 </g>
 <g>
@@ -40,20 +40,20 @@
 <g>
 <g>
 <rect x="280" y="244" width="92" height="48" rx="8" fill="var(--card)"></rect><rect x="280" y="244" width="92" height="48" rx="8" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="2" stroke-dasharray="none"></rect></g>
-<text x="326" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">v0.4.0</text>
-<text x="326" y="281" text-anchor="middle" fill="var(--ink)">Epic 4</text>
+<text x="326" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">v0.5.0</text>
+<text x="326" y="281" text-anchor="middle" fill="var(--ink)">Epic 5</text>
 </g>
 <g>
 <g>
 <rect x="460" y="244" width="92" height="48" rx="8" fill="var(--card)"></rect><rect x="460" y="244" width="92" height="48" rx="8" fill="none" fill-opacity="1" stroke="var(--edge)" stroke-width="1.25" stroke-dasharray="4 4"></rect></g>
-<text x="506" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">v0.5.0</text>
-<text x="506" y="281" text-anchor="middle" fill="var(--ink)">Epic 5</text>
+<text x="506" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">v0.6.0</text>
+<text x="506" y="281" text-anchor="middle" fill="var(--ink)">Epic 6</text>
 </g>
 <g>
 <g>
 <rect x="644" y="244" width="92" height="48" rx="8" fill="var(--card)"></rect><rect x="644" y="244" width="92" height="48" rx="8" fill="none" fill-opacity="1" stroke="var(--edge)" stroke-width="1.25" stroke-dasharray="4 4"></rect></g>
-<text x="690" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">v0.6.0</text>
-<text x="690" y="281" text-anchor="middle" fill="var(--ink)">Epic 6</text>
+<text x="690" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">v0.7.0</text>
+<text x="690" y="281" text-anchor="middle" fill="var(--ink)">Epic 7</text>
 </g>
 <text x="736" y="318" text-anchor="end" fill="var(--quiet)">dashed: still to come</text>
 </svg>

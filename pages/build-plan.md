@@ -32,7 +32,7 @@ Frames travel along the top row and results come back along the middle row. Tuni
 | Charts | MUI X Charts | Smooth time-series charts for the angles |
 | Storage | IndexedDB via Dexie | History stays on the device, with no backend |
 | Tests | Vitest, Playwright and GitHub Actions | At every push, engine tests run on saved landmarks and browser tests run the whole app |
-| Hosting | Vercel or Netlify, as an installable PWA | Free HTTPS hosting; works offline once cached |
+| Hosting | AWS (S3 and CloudFront), an installable PWA from Epic 11 | Free HTTPS hosting, apart from cents for uploads; works offline once cached |
 
 ## How the analysis works
 
@@ -59,33 +59,34 @@ Smoothing runs forwards and then backwards over the whole set, which removes jit
 
 Steps 4 to 8 read named joints (hip, knee, heel) from a small mapping layer, never a model’s point numbers. The exercise profile supplies their rep signal, angles and checks. Swapping the pose model or adding an exercise then touches one file.
 
-A 2026 validation study of BlazePose, the model inside Pose Landmarker, found its knee-angle error varies with the angle and with frame quality. On squats, the error (RMSE) fell from 25.43° to 8.78° once low-confidence frames were dropped ([study](https://preprints.jmir.org/preprint/102399)). So the engine skips low-confidence frames, and Epic 7 measures the remaining offset per angle range on your clips and subtracts it.
+A 2026 validation study of BlazePose, the model inside Pose Landmarker, found its knee-angle error varies with the angle and with frame quality. On squats, the error (RMSE) fell from 25.43° to 8.78° once low-confidence frames were dropped ([study](https://preprints.jmir.org/preprint/102399)). So the engine skips low-confidence frames, and Epic 8 measures the remaining offset per angle range on your clips and subtracts it.
 
 ## Schedule
 
-Ten epics fill six build weeks. At 20 hours each that makes 120 hours, plus a buffer week for anything that slips.
+Eleven epics fill six build weeks. At 20 hours each that makes 120 hours, plus a buffer week for anything that slips.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
 | 1 | [Epic 1: Setup app](#epic-1-setup-app)<br>Scaffold the repo, pose models, Snyk and SonarQube, Harness | The app starts, and the checks from GitHub, Snyk, SonarQube and Harness pass |
 | 1 | [Epic 2: Draw skeleton on a canvas over the video](#epic-2-draw-skeleton-on-a-canvas-over-the-video)<br>Joints on the paused frame, skeleton, phone check | The skeleton tracks your own clip on laptop and phone |
-| 2 | [Epic 3: Analyse the whole video](#epic-3-analyse-the-whole-video)<br>Every frame, Web Worker, model switch, timings | A 30-second set processes with no skipped frames |
-| 2 | [Epic 4: Replay and save the set](#epic-4-replay-and-save-the-set)<br>Saved joints, synced replay, back line | The skeleton follows the whole replay, and the joints are saved |
-| 3 | [Epic 5: Test in real browsers](#epic-5-test-in-real-browsers)<br>Playwright, GitHub, Safari | Browser tests pass on GitHub, and Safari matches Chrome |
-| 3 | [Epic 6: Measure the joint angles](#epic-6-measure-the-joint-angles)<br>Clean joints, five angles, angle chart | The knee line dips once per rep, in step with the video |
-| 3 | [Epic 7: Check the knee angle by hand](#epic-7-check-the-knee-angle-by-hand)<br>First 10 sets, your labels, offset fix | The knee angle is within 5° of hand measurement, offset removed |
-| 4 | [Epic 8: Count and measure reps](#epic-8-count-and-measure-reps)<br>Rep detection, per-rep metrics, evaluation script | Reps are right on 95% of sets, depth on 90% of reps |
-| 5 | [Epic 9: Check squat form](#epic-9-check-squat-form)<br>Squat profile, six checks, flags, warnings | Fault clips get flagged, clean reps stay quiet |
-| 6 | [Epic 10: Take it to the gym](#epic-10-take-it-to-the-gym)<br>Guide screen, history, PWA, two real sessions | Film to report in under 2 minutes at the gym |
+| 2 | [Epic 3: Put the app online](#epic-3-put-the-app-online)<br>AWS setup file, uploads from GitHub, test and live sites | A phone on mobile data opens the live address and finds the joints in a paused clip |
+| 2 | [Epic 4: Analyse the whole video](#epic-4-analyse-the-whole-video)<br>Every frame, Web Worker, model switch, timings | A 30-second set processes with no skipped frames |
+| 2 | [Epic 5: Replay and save the set](#epic-5-replay-and-save-the-set)<br>Saved joints, synced replay, back line | The skeleton follows the whole replay, and the joints are saved |
+| 3 | [Epic 6: Test in real browsers](#epic-6-test-in-real-browsers)<br>Playwright, GitHub, Safari | Browser tests pass on GitHub, and Safari matches Chrome |
+| 3 | [Epic 7: Measure the joint angles](#epic-7-measure-the-joint-angles)<br>Clean joints, five angles, angle chart | The knee line dips once per rep, in step with the video |
+| 3 | [Epic 8: Check the knee angle by hand](#epic-8-check-the-knee-angle-by-hand)<br>First 10 sets, your labels, offset fix | The knee angle is within 5° of hand measurement, offset removed |
+| 4 | [Epic 9: Count and measure reps](#epic-9-count-and-measure-reps)<br>Rep detection, per-rep metrics, evaluation script | Reps are right on 95% of sets, depth on 90% of reps |
+| 5 | [Epic 10: Check squat form](#epic-10-check-squat-form)<br>Squat profile, six checks, flags, warnings | Fault clips get flagged, clean reps stay quiet |
+| 6 | [Epic 11: Take it to the gym](#epic-11-take-it-to-the-gym)<br>Guide screen, history, PWA, two real sessions | Film to report in under 2 minutes at the gym |
 | 7 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
 
 Every week has 20 hours, and week 7 is buffer.
 
-Start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
+Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
 ## Squat form checks
 
-Six checks make up v1, with a seventh, back rounding, on trial. Every threshold below is a starting guess, tuned against your labelled clips in Epic 9.
+Six checks make up v1, with a seventh, back rounding, on trial. Every threshold below is a starting guess, tuned against your labelled clips in Epic 10.
 
 | Check | What it measures | Flag when (starting threshold) |
 | --- | --- | --- |
@@ -109,7 +110,7 @@ The trial needs three short sets without weight, filmed side-on in a fitted top:
 2. **Flat back again:** the check must flag none of these reps.
 3. **Rounding on purpose:** the check must flag at least 9 in 10.
 
-If it fails, or Epic 9 runs short, v1 ships with the six checks. The next thing to try would be [SpinePose](https://arxiv.org/html/2504.08110v1), a second model with nine points along the spine.
+If it fails, or Epic 10 runs short, v1 ships with the six checks. The next thing to try would be [SpinePose](https://arxiv.org/html/2504.08110v1), a second model with nine points along the spine.
 
 Knees caving in is out of reach for v1, because it needs a front view.
 
@@ -123,7 +124,7 @@ A profile sets:
 2. Its angles and measurements.
 3. Its rep signal: hip height for squats and hack squats, wrist height for presses and deadlifts, nose height against the hands for pull-ups, elbow angle for rows and curls.
 4. Its checks and thresholds.
-5. Its accuracy check: the lift’s main angle measured by hand on 10 clips, with its own offset, as Epic 7 does for the knee.
+5. Its accuracy check: the lift’s main angle measured by hand on 10 clips, with its own offset, as Epic 8 does for the knee.
 6. Its setup guide and camera check: overlapping shoulders mean side-on, shoulders far apart mean front or back, and a visible face tells front from back.
 
 | Exercise | Side view | Front view | Back view |
@@ -245,7 +246,22 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Open the dev build on your phone and check the same clip works there.
 
-### Epic 3: Analyse the whole video
+### Epic 3: Put the app online
+
+- [ ] **Feature 1: Describe the sites for AWS**
+
+  One file sets up private storage, delivery and security headers for a test site and a live site.
+- [ ] **Feature 2: Upload the app from GitHub**
+
+  A pull request updates the test site, and `release` updates the live site. Uploads stay off until the sites exist.
+- [ ] **Feature 3: Create the sites on AWS**
+
+  You do this step yourself, on an AWS account with the paid account plan.
+- [ ] **Feature 4: Try the test site on your phone**
+
+  Pause a real clip over mobile data and check the app finds your joints.
+
+### Epic 4: Analyse the whole video
 
 - [x] **Feature 1: Read every frame**
 
@@ -263,7 +279,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Unit tests cover all plain code and Playwright covers the page in Chrome. The checks on GitHub fail below 100%.
 
-### Epic 4: Replay and save the set
+### Epic 5: Replay and save the set
 
 - [ ] **Feature 1: Save the joints**
 
@@ -275,19 +291,19 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Find the edge of your back and save it with the joints.
 
-### Epic 5: Test in real browsers
+### Epic 6: Test in real browsers
 
 - [ ] **Feature 1: Test the app with Playwright**
 
-  Run the whole app in Chrome on a 3-second clip. This comes early, with Feature 5 of Epic 3.
+  Run the whole app in Chrome on a 3-second clip. This comes early, with Feature 5 of Epic 4.
 - [ ] **Feature 2: Run the browser tests on GitHub**
 
-  Make them pass on every push. They use a drawn test clip, so the repository can stay public. This comes early too, with Feature 5 of Epic 3.
+  Make them pass on every push. They use a drawn test clip, so the repository can stay public. This comes early too, with Feature 5 of Epic 4.
 - [ ] **Feature 3: Check the app in Safari**
 
   Fix how pictures reach the model, then try the app in Safari itself.
 
-### Epic 6: Measure the joint angles
+### Epic 7: Measure the joint angles
 
 - [ ] **Feature 1: Clean the joints**
 
@@ -302,7 +318,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Store it with each recording, and treat files without one as squats.
 
-### Epic 7: Check the knee angle by hand
+### Epic 8: Check the knee angle by hand
 
 - [ ] **Feature 1: Film your first 10 sets**
 
@@ -314,7 +330,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Measure knee angles by hand on those clips, then correct the app’s angle with them.
 
-### Epic 8: Count and measure reps
+### Epic 9: Count and measure reps
 
 - [ ] **Feature 1: Detect reps**
 
@@ -332,7 +348,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Film and label 10 normal sets, 5 deliberate-fault sets and 5 bad-condition sets.
 
-### Epic 9: Check squat form
+### Epic 10: Check squat form
 
 - [ ] **Feature 1: Write the squat profile**
 
@@ -353,7 +369,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
   Run the trial, and switch the check on only if it passes.
 
-### Epic 10: Take it to the gym
+### Epic 11: Take it to the gym
 
 - [ ] **Feature 1: Add a recording guide screen**
 
