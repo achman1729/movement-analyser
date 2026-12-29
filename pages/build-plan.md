@@ -238,7 +238,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 1: Run Pose Landmarker on the paused frame**
 
   Load a clip, pause it and find the joints in that frame.
-- [ ] **Feature 2: Draw the skeleton on a canvas over the video**
+- [x] **Feature 2: Draw the skeleton on a canvas over the video**
 
   The joints and the lines between them lie on top of the picture.
 - [ ] **Feature 3: Check it on your phone**
