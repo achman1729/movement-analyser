@@ -1,0 +1,65 @@
+pipeline:
+  id: pipeline_movement_analyser_build_1521
+  name: pipeline_movement_analyser_build_1521
+  stages:
+    - name: Build and Test
+      id: build_and_test
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      clone:
+        enabled: true
+      cache:
+        enabled: true
+      steps:
+        - name: Install Dependencies
+          id: install_deps
+          run:
+            shell: bash
+            script: |-
+              set -e
+              export CI=true
+
+              # Install Node 22 from official tarball
+              curl -fsSL https://nodejs.org/dist/v22.16.0/node-v22.16.0-linux-x64.tar.xz -o /tmp/node.tar.xz
+              sudo rm -rf /opt/node
+              sudo mkdir -p /opt/node
+              sudo tar -xJf /tmp/node.tar.xz -C /opt/node --strip-components=1
+              export PATH="/opt/node/bin:$PATH"
+              node --version
+
+              # Enable Corepack and prepare pnpm
+              corepack enable
+              corepack prepare pnpm@12 --activate
+              pnpm --version
+
+              # Install dependencies
+              pnpm install --frozen-lockfile
+        - name: Test
+          id: test
+          run:
+            shell: bash
+            script: |-
+              set -e
+              export CI=true
+              export PATH="/opt/node/bin:$PATH"
+              corepack enable
+              mkdir -p .harness/reports
+              pnpm test -- --reporter=junit --outputFile=.harness/reports/junit.xml
+            report:
+              type: junit
+              paths:
+                - .harness/reports/junit.xml
+        - name: Build
+          id: build
+          run:
+            shell: bash
+            script: |-
+              set -e
+              export CI=true
+              export PATH="/opt/node/bin:$PATH"
+              corepack enable
+              pnpm build
+  tags:
+    onboarding: "true"
