@@ -136,5 +136,6 @@ The second line shows one version. The third shows them all, newest first, becau
 | --- | --- |
 | `no checks reported` | GitHub hasn’t started them yet. Wait a few seconds and run it again. |
 | A check fails | Nothing was merged. Fix it on the same branch, push, and run it again. |
+| `push declined due to repository rule violations` | An epic and `release` only take pull requests whose checks are green. Push to a feature branch and open a pull request. |
 | You’d rather merge on the website | Use the arrow beside the green button. Choose **Squash and merge** for a feature. For an epic, choose **Create a merge commit** and paste the notes into the message, then run the block without its `gh pr merge` line. |
 | You committed on `main` by mistake | Nothing is lost. `git switch -c feature/your-feature` takes the commit along, and `git branch -f main origin/main` puts `main` back. |
