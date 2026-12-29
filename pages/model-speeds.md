@@ -8,12 +8,16 @@ Each row is one analysis of the test clip at 30 frames per second, so 900 frames
 
 | Device | Model | Runs on | Finding joints | Reading the video | Total | Frames read |
 | --- | --- | --- | --- | --- | --- | --- |
-| Laptop | Lite | | | | | |
-| Laptop | Full | | | | | |
-| Laptop | Heavy | | | | | |
+| Laptop | Lite | GPU | 10 ms per frame | 32 ms per frame | 29.3 s | 900 |
+| Laptop | Full | GPU | 12 ms per frame | 34 ms per frame | 31.2 s | 900 |
+| Laptop | Heavy | GPU | 24 ms per frame | 44 ms per frame | 41.2 s | 900 |
 | Phone | Lite | | | | | |
 | Phone | Full | | | | | |
 | Phone | Heavy | | | | | |
+
+The laptop has an Apple M5 chip and ran Chrome 159 on mains power, on 29 December 2026. Each model ran twice, and the table shows the second run. The first was the same within 1.5 seconds, except for lite, which took 34.0 seconds as the very first run.
+
+On the laptop, reading the video takes longer than finding the joints. The two run side by side, so the total is less than both together. That’s why a smaller model saves little time there.
 
 ## How to measure
 
