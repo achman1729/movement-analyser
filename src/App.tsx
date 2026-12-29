@@ -18,13 +18,20 @@ import {
 } from '@mui/material'
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { sideAngles } from './engine/angles'
-import { frameIndexAt, frameTime, type Recording } from './engine/recording'
+import { frameIndexAt, frameTime } from './engine/recording'
 import type { Skeleton } from './engine/types'
+import type { ModelVariant } from './pose/messages'
 import { ChoiceField } from './ui/ChoiceField'
 import { drawSkeleton } from './ui/drawSkeleton'
-import { analyseVideo } from './video/analyseVideo'
+import { TimingPanel } from './ui/TimingPanel'
+import { analyseVideo, type Analysis } from './video/analyseVideo'
 
-// The choices in the drop-down list: the value the app uses, then the text people see.
+// The choices in the drop-down lists: the value the app uses, then the text people see.
+const MODELS: [ModelVariant, string][] = [
+  ['lite', 'Lite (fastest)'],
+  ['full', 'Full'],
+  ['heavy', 'Heavy (most accurate)'],
+]
 const FRAME_RATES: [number, string][] = [
   [30, '30'],
   [60, '60'],
@@ -35,7 +42,7 @@ type Status =
   | { step: 'idle' }
   | { step: 'loading' }
   | { step: 'running'; done: number; total: number }
-  | { step: 'done'; recording: Recording }
+  | { step: 'done'; analysis: Analysis }
   | { step: 'failed'; message: string }
 
 /** The video and the drawing fill the same box, one on top of the other. */
@@ -69,6 +76,7 @@ export default function App() {
 
   // What you chose.
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
+  const [variant, setVariant] = useState<ModelVariant>('full')
   const [fps, setFps] = useState(30)
 
   // What the app knows so far. `aspect` is the video's width divided by its height, once it's loaded.
@@ -78,7 +86,8 @@ export default function App() {
   const [frameIndex, setFrameIndex] = useState<number | null>(null)
 
   const busy = status.step === 'loading' || status.step === 'running'
-  const recording = status.step === 'done' ? status.recording : null
+  const analysis = status.step === 'done' ? status.analysis : null
+  const recording = analysis?.recording
 
   // Release the previous video file when a new one is chosen.
   useEffect(() => {
@@ -144,7 +153,7 @@ export default function App() {
       const result = await analyseVideo(
         video,
         {
-          variant: 'full',
+          variant,
           fps,
           onFrame: (done, total, skeleton) => {
             draw(canvasRef.current, skeleton)
@@ -153,7 +162,7 @@ export default function App() {
         },
         controller.signal,
       )
-      setStatus({ step: 'done', recording: result })
+      setStatus({ step: 'done', analysis: result })
     } catch (error) {
       clearFrame()
       // Pressing Cancel ends up here too, but that isn't a problem to report.
@@ -190,13 +199,23 @@ export default function App() {
           slotProps={{ htmlInput: { accept: 'video/*' }, inputLabel: { shrink: true } }}
         />
 
-        <ChoiceField
-          label="Frames per second"
-          value={fps}
-          choices={FRAME_RATES}
-          disabled={busy}
-          onChange={setFps}
-        />
+        {/* The settings: below each other on a phone, side by side on a laptop. */}
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <ChoiceField
+            label="Model"
+            value={variant}
+            choices={MODELS}
+            disabled={busy}
+            onChange={setVariant}
+          />
+          <ChoiceField
+            label="Frames per second"
+            value={fps}
+            choices={FRAME_RATES}
+            disabled={busy}
+            onChange={setFps}
+          />
+        </Stack>
 
         {/* Start or cancel, and how far along it is. */}
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
@@ -266,23 +285,17 @@ export default function App() {
           <Typography color="textSecondary">Choose a side-view video of a set to start.</Typography>
         )}
 
-        {recording && (
+        {/* The results: the frame the video stopped on, and how long it all took. */}
+        {recording && frameIndex !== null && (
           <Paper component="section" variant="outlined" sx={{ p: 2 }}>
             <Typography>
-              Person found in {recording.frames.filter((skeleton) => skeleton !== null).length} of{' '}
-              {recording.frames.length} frames.
+              Frame {frameIndex + 1} of {recording.frames.length} ·{' '}
+              {frameTime(frameIndex, recording.fps).toFixed(2)} s
             </Typography>
-            {frameIndex !== null && (
-              <>
-                <Typography>
-                  Frame {frameIndex + 1} of {recording.frames.length} ·{' '}
-                  {frameTime(frameIndex, recording.fps).toFixed(2)} s
-                </Typography>
-                <Typography>{describe(recording.frames[frameIndex])}</Typography>
-              </>
-            )}
+            <Typography>{describe(recording.frames[frameIndex])}</Typography>
           </Paper>
         )}
+        {analysis && <TimingPanel analysis={analysis} />}
       </Stack>
     </Container>
   )

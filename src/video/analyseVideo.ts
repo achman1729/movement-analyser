@@ -1,12 +1,12 @@
 /**
  * Purpose: Analyses a whole video. This is what the Analyse button starts.
  * How it works: It starts a pose worker, reads each frame, finds the joints and collects them in a
- * Recording. The worker always stops at the end, even after an error or Cancel.
+ * Recording, timing each part on the way. The worker always stops at the end, even after an error or Cancel.
  */
 import { frameCount, frameTime, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
 import { fromMediaPipe } from '../pose/mapping'
-import type { ModelVariant } from '../pose/messages'
+import type { Delegate, ModelVariant } from '../pose/messages'
 import { PoseClient } from '../pose/poseClient'
 import { processFrames } from './processFrames'
 import { createFrameReader } from './readFrame'
@@ -20,19 +20,51 @@ export interface AnalyseOptions {
   onFrame: (done: number, total: number, skeleton: Skeleton | null) => void
 }
 
+/** How long everything took, for the Timing panel. */
+export interface Timing {
+  /** Where the model ran. */
+  delegate: Delegate
+  /** Average time to find the joints in one frame, in milliseconds. */
+  modelMs: number
+  /** Average time to read one frame from the video, in milliseconds. */
+  readMs: number
+  /** From start to finish, including loading the model, in seconds. */
+  totalSeconds: number
+  /** Frames that were the same as the one before, as far as the browser can tell. */
+  repeats: number
+}
+
+/** The result: the joints, and how long it took to find them. */
+export interface Analysis {
+  recording: Recording
+  timing: Timing
+}
+
+/** The average of a list, or 0 for an empty one. */
+const average = (values: number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
+
 /** Finds the joints in every frame of a loaded video. Aborting the signal stops it straight away. */
 export async function analyseVideo(
   video: HTMLVideoElement,
   { variant, fps, onFrame }: AnalyseOptions,
   signal: AbortSignal,
-): Promise<Recording> {
+): Promise<Analysis> {
   const { videoWidth: width, videoHeight: height, duration } = video
   if (!width || !height || !Number.isFinite(duration)) {
     throw new Error('This video has no size or length the browser can read. Try another clip.')
   }
 
+  // What gets collected along the way.
+  const started = performance.now()
   const total = frameCount(duration, fps)
   const frames: (Skeleton | null)[] = []
+  const modelTimes: number[] = []
+  const readTimes: number[] = []
+  let repeats = 0
+  /** When the previous frame started, to notice when the same one is read twice. */
+  let lastStart: number | null = null
+
   const pose = new PoseClient()
   // A promise that only ever fails, as soon as Cancel is pressed.
   const cancelled = new Promise<never>((_resolve, reject) => {
@@ -40,28 +72,48 @@ export async function analyseVideo(
   })
 
   /** Loads the model, then takes every frame through it. */
-  async function run(): Promise<void> {
+  async function run(): Promise<Delegate> {
     video.pause()
-    await pose.load(variant)
+    const delegate = await pose.load(variant)
     const readFrame = createFrameReader(video)
     await processFrames(
       total,
-      (index) => readFrame(frameTime(index, fps)),
+      // Read one frame, and note how long that took.
+      async (index) => {
+        const readStarted = performance.now()
+        const { bitmap, start } = await readFrame(frameTime(index, fps))
+        readTimes.push(performance.now() - readStarted)
+        if (start !== null && start === lastStart) repeats++
+        lastStart = start
+        return bitmap
+      },
       // Find the joints in one frame, then show them on the page.
       async (bitmap, index) => {
-        const { landmarks } = await pose.detect(bitmap, (index * 1000) / fps)
+        const { landmarks, ms } = await pose.detect(bitmap, (index * 1000) / fps)
+        // The first frame also warms the model up, so leave it out of the average.
+        if (index > 0) modelTimes.push(ms)
         const skeleton = landmarks && fromMediaPipe(landmarks, width, height)
         frames.push(skeleton)
         onFrame(frames.length, total, skeleton)
       },
       signal,
     )
+    return delegate
   }
 
   try {
     // Whichever comes first: the finished analysis, or Cancel.
-    await Promise.race([run(), cancelled])
-    return { fps, frames }
+    const delegate = await Promise.race([run(), cancelled])
+    return {
+      recording: { fps, frames },
+      timing: {
+        delegate,
+        modelMs: average(modelTimes),
+        readMs: average(readTimes),
+        totalSeconds: (performance.now() - started) / 1000,
+        repeats,
+      },
+    }
   } finally {
     // Free the model's memory and go back to the start of the video, whatever happened.
     pose.stop()
