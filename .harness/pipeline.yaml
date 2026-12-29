@@ -14,11 +14,6 @@ pipeline:
         connectorRef: github
         repoName: movement-analyser
         build: <+input>
-        # Harness starts with an empty SHA-1 repository, and git refuses to fetch our SHA-256 commits
-        # into that. These two lines switch the empty repository to SHA-256 first.
-        preFetchCommand: |-
-          git config core.repositoryformatversion 1
-          git config extensions.objectformat sha256
   stages:
     - stage:
         name: Check
