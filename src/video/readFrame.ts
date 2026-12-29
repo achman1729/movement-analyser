@@ -1,7 +1,7 @@
 /**
  * Purpose: Reads still pictures out of a video, each at an exact time.
  * How it works: It moves the video to a time, waits until the new picture is up, draws it on a
- * hidden canvas and copies that into a bitmap for the pose model.
+ * hidden canvas and copies that into a bitmap, which can be handed to the pose worker.
  */
 
 /** Longest side of the frames handed to the model, in pixels. It works on 256 × 256 crops anyway. */
