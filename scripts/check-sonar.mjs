@@ -1,5 +1,5 @@
 /**
- * Purpose: Fails the checks on GitHub when SonarQube finds any issue.
+ * Purpose: Fails the checks on GitHub and Harness when SonarQube finds any issue.
  * How it works: It runs right after the scan. It waits until SonarQube has worked through the
  * report, asks for the open issues, lists them, and stops with an error if there are any.
  */
