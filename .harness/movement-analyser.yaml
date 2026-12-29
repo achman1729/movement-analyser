@@ -1,0 +1,77 @@
+# Purpose: The checks that Harness runs on a pull request, next to GitHub Actions.
+# How it works: Harness reads the repository, then runs the same commands as ci.yml and snyk.yml in
+# .github/workflows. A step that fails stops the ones after it. If you change the commands in one
+# file, change them in the other too. Only GitHub runs after a push to release.
+# It needs two secrets in the Harness project: SONAR_TOKEN and SNYK_TOKEN.
+# The trigger that starts it on a pull request is saved in Harness, on the pipeline's Triggers page.
+# The repository is public, so keep the trigger's condition that only accepts branches of this
+# repository. Without it, Harness would run code from anyone's copy, and that code could read the
+# secrets.
+pipeline:
+  stages:
+    - name: Check
+      id: check
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      timeout: 15m
+      # Named here, so a run started by a pull request knows where to find it.
+      clone:
+        enabled: true
+        repo: movement-analyser
+        connector: github
+      steps:
+        - name: Lint, test and build
+          id: lint_test_build
+          run:
+            # The same Node version as in .nvmrc.
+            container: node:22
+            shell: bash
+            env:
+              CI: 'true'
+            script: |-
+              set -e
+              npm install --global pnpm@12
+              pnpm install --frozen-lockfile
+              pnpm lint
+              pnpm format:check
+              pnpm typecheck
+              pnpm test:coverage
+              pnpm build
+        - name: Scan with SonarQube
+          id: scan_with_sonarqube
+          run:
+            container: node:22
+            shell: bash
+            env:
+              SONAR_TOKEN: <+secrets.getValue("SONAR_TOKEN")>
+            # Harness fills in the DRONE_ names. SonarQube's free plan can't scan a branch without a
+            # pull request, so a run started by hand skips the scan.
+            script: |-
+              set -e
+              if [ -z "$DRONE_PULL_REQUEST" ]; then
+                echo "No pull request, so there is no SonarQube scan."
+                exit 0
+              fi
+              npx --yes @sonar/scan@5.1.0 \
+                -Dsonar.host.url=https://sonarcloud.io \
+                -Dsonar.pullrequest.key="$DRONE_PULL_REQUEST" \
+                -Dsonar.pullrequest.branch="$DRONE_SOURCE_BRANCH" \
+                -Dsonar.pullrequest.base="$DRONE_TARGET_BRANCH" \
+                -Dsonar.scm.revision="$DRONE_COMMIT_SHA"
+              PULL_REQUEST="$DRONE_PULL_REQUEST" node scripts/check-sonar.mjs
+        - name: Check with Snyk
+          id: check_with_snyk
+          run:
+            container: node:22
+            shell: bash
+            env:
+              SNYK_TOKEN: <+secrets.getValue("SNYK_TOKEN")>
+            # First the packages that ship with the app, then our own code. Both always run, so one
+            # run shows everything.
+            script: |-
+              failed=0
+              npx --yes snyk@1.1310.0 test --severity-threshold=high --fail-on=upgradable || failed=1
+              npx --yes snyk@1.1310.0 code test --severity-threshold=high || failed=1
+              exit $failed
