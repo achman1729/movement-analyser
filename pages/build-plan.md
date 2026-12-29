@@ -228,7 +228,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
   The lite, full and heavy models go into `/public/models`.
 - [ ] **Feature 3: Add Snyk and SonarQube**
 
-  Snyk looks for known security problems in the packages and in your own code, on every pull request. SonarQube Cloud checks code quality and test coverage on pull requests into `release`, which is all its free plan covers. Both need your accounts and the secrets `SNYK_TOKEN` and `SONAR_TOKEN`.
+  Snyk looks for known security problems in the packages and in your own code, on every pull request. SonarQube Cloud scans the code on every pull request, and any open issue fails the check. Both need your accounts and the secrets `SNYK_TOKEN` and `SONAR_TOKEN`.
 - [ ] **Feature 4: Configure Harness**
 
   Connect the repository to Harness, and let a pipeline run the project’s checks on every pull request.
