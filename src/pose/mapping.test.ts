@@ -44,6 +44,11 @@ describe('fromMediaPipe', () => {
     expect(angleDeg(leftHip, leftKnee, leftAnkle)).toBeCloseTo(58.72, 1)
   })
 
+  it('counts a joint as hidden when the model gives no confidence', () => {
+    const skeleton = fromMediaPipe([{ x: 0.5, y: 0.5 }], 100, 100)
+    expect(skeleton).toEqual({ nose: { x: 50, y: 50, visibility: 0 } })
+  })
+
   it('skips joints the model did not return', () => {
     const skeleton = fromMediaPipe(landmarks({}).slice(0, 12), 100, 100)
     expect(skeleton.leftShoulder).toBeDefined()

@@ -23,8 +23,7 @@ export function ChoiceField<Value extends string | number>({
 }: Readonly<ChoiceFieldProps<Value>>) {
   /** The browser hands back plain text, so look up which choice it belongs to. */
   function handleChange(text: string) {
-    const chosen = choices.find(([choice]) => String(choice) === text)
-    if (chosen) onChange(chosen[0])
+    for (const [choice] of choices) if (String(choice) === text) onChange(choice)
   }
 
   return (

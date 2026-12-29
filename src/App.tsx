@@ -16,10 +16,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { type ChangeEvent, useEffect, useRef, useState } from 'react'
+import { type ChangeEvent, type SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { sideAngles } from './engine/angles'
 import { frameIndexAt, frameTime } from './engine/recording'
 import type { Skeleton } from './engine/types'
+import { errorMessage } from './errorMessage'
 import type { ModelVariant } from './pose/messages'
 import { ChoiceField } from './ui/ChoiceField'
 import { drawSkeleton } from './ui/drawSkeleton'
@@ -69,8 +70,7 @@ function describe(skeleton: Skeleton | null): string {
 }
 
 export default function App() {
-  // The video and canvas on the page, and the switch that cancels a running analysis.
-  const videoRef = useRef<HTMLVideoElement>(null)
+  // The canvas on the page, and the switch that cancels a running analysis.
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -79,8 +79,8 @@ export default function App() {
   const [variant, setVariant] = useState<ModelVariant>('full')
   const [fps, setFps] = useState(30)
 
-  // What the app knows so far. `aspect` is the video's width divided by its height, once it's loaded.
-  const [aspect, setAspect] = useState<number | null>(null)
+  // What the app knows so far. `video` is the player on the page, once the clip in it has loaded.
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null)
   const [status, setStatus] = useState<Status>({ step: 'idle' })
   // The frame the video stands still on, or null while it plays.
   const [frameIndex, setFrameIndex] = useState<number | null>(null)
@@ -96,10 +96,9 @@ export default function App() {
   }, [videoUrl])
 
   /** Shows the joints found in the frame the video stopped on, once the clip is analysed. */
-  function showFrame() {
-    const video = videoRef.current
-    if (!recording || !video?.paused) return
-    const index = frameIndexAt(video.currentTime, recording.fps, recording.frames.length)
+  function showFrame({ currentTarget: player }: SyntheticEvent<HTMLVideoElement>) {
+    if (!recording || !player.paused) return
+    const index = frameIndexAt(player.currentTime, recording.fps, recording.frames.length)
     draw(canvasRef.current, recording.frames[index])
     setFrameIndex(index)
   }
@@ -116,23 +115,15 @@ export default function App() {
     if (!file) return
     clearFrame()
     setVideoUrl(URL.createObjectURL(file))
-    setAspect(null)
+    setVideo(null)
     setStatus({ step: 'idle' })
   }
 
-  /** The browser has opened the video and knows its size, so the canvas can take the same size. */
-  function handleLoadedMetadata() {
-    const video = videoRef.current
-    const canvas = canvasRef.current
-    if (!video || !canvas) return
+  /** The browser has opened the video and knows its size. */
+  function handleLoadedMetadata({ currentTarget: player }: SyntheticEvent<HTMLVideoElement>) {
     // Some browsers open a video they can't show, with a width of 0.
-    if (!video.videoWidth) {
-      handleUnplayable()
-      return
-    }
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    setAspect(video.videoWidth / video.videoHeight)
+    if (player.videoWidth) setVideo(player)
+    else handleUnplayable()
   }
 
   /** The browser can't show this file at all. */
@@ -142,16 +133,14 @@ export default function App() {
   }
 
   /** The Analyse button: takes the whole video through the model and shows the progress. */
-  async function handleAnalyse() {
-    const video = videoRef.current
-    if (!video) return
+  async function handleAnalyse(player: HTMLVideoElement) {
     const controller = new AbortController()
     abortRef.current = controller
     setStatus({ step: 'loading' })
     clearFrame()
     try {
       const result = await analyseVideo(
-        video,
+        player,
         {
           variant,
           fps,
@@ -167,15 +156,14 @@ export default function App() {
       clearFrame()
       // Pressing Cancel ends up here too, but that isn't a problem to report.
       if (controller.signal.aborted) setStatus({ step: 'idle' })
-      else {
-        const message = error instanceof Error ? error.message : String(error)
-        setStatus({ step: 'failed', message })
-      }
+      else setStatus({ step: 'failed', message: errorMessage(error) })
     }
   }
 
-  // Until the video's shape is known, keep a wide space free for it.
-  const shape = aspect ?? 16 / 9
+  // The video's size in pixels. Until it's known, keep a wide space free for it.
+  const width = video?.videoWidth ?? 16
+  const height = video?.videoHeight ?? 9
+  const shape = width / height
 
   return (
     <Container component="main" maxWidth="md" sx={{ py: 2 }}>
@@ -219,12 +207,17 @@ export default function App() {
 
         {/* Start or cancel, and how far along it is. */}
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          {busy ? (
+          {busy && (
             <Button variant="outlined" onClick={() => abortRef.current?.abort()}>
               Cancel
             </Button>
-          ) : (
-            <Button variant="contained" onClick={handleAnalyse} disabled={!aspect}>
+          )}
+          {!busy && (
+            <Button
+              variant="contained"
+              disabled={!video}
+              onClick={video ? () => handleAnalyse(video) : undefined}
+            >
               Analyse
             </Button>
           )}
@@ -260,7 +253,6 @@ export default function App() {
           >
             <Box
               component="video"
-              ref={videoRef}
               src={videoUrl}
               controls={!busy}
               muted
@@ -277,6 +269,9 @@ export default function App() {
             <Box
               component="canvas"
               ref={canvasRef}
+              // The same size as the video, because that's what the joints are measured in.
+              width={width}
+              height={height}
               aria-hidden="true"
               sx={{ ...LAYER, pointerEvents: 'none' }}
             />

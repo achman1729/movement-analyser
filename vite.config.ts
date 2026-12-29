@@ -1,7 +1,8 @@
 /**
  * Purpose: Settings for Vite, which runs and builds the app, and for Vitest, which runs the unit
  * tests.
- * How it works: `pnpm dev`, `pnpm build` and `pnpm test` all read this file.
+ * How it works: `pnpm dev`, `pnpm build` and `pnpm test` all read this file. The browser tests have
+ * their own settings, in the playwright folder.
  */
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
@@ -19,9 +20,12 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
-    // `pnpm test:coverage` shows which lines the unit tests run, and saves that for SonarQube.
+    // `pnpm test:coverage` shows which lines the unit tests run, saves that for SonarQube, and fails
+    // below 100%. The page itself needs a real browser, so the Playwright tests cover those files.
     coverage: {
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/ui/theme.ts'],
+      thresholds: { 100: true },
       reporter: ['text', 'lcovonly'],
     },
   },
