@@ -1,7 +1,8 @@
 /**
- * Purpose: The whole page: choose a clip, pause it, and see what the model finds in that frame.
+ * Purpose: The whole page: choose a clip, pause it, and see your joints drawn on that frame.
  * How it works: The pose model loads once, when the page opens. Each time the video stops on a
- * frame, that frame goes through the model. Material UI's components do the styling, with the theme
+ * frame, that frame goes through the model, and the skeleton is drawn on a canvas that lies exactly
+ * over the video. Material UI's components do the styling, with the theme
  * in ui/theme.ts.
  */
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
@@ -11,6 +12,7 @@ import { sideAngles } from './engine/angles'
 import type { Skeleton } from './engine/types'
 import { type Delegate, loadPoseLandmarker } from './pose/landmarker'
 import { fromMediaPipe } from './pose/mapping'
+import { drawSkeleton } from './ui/drawSkeleton'
 
 /** Whether the pose model is ready to use. */
 type Model =
@@ -24,6 +26,17 @@ interface FrameResult {
   ms: number
   /** The joints, or null when nobody was found. */
   skeleton: Skeleton | null
+}
+
+/** The video and the drawing fill the same box, one on top of the other. */
+const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
+
+/** Draws a skeleton on the canvas, or wipes the canvas when there is none. */
+function draw(canvas: HTMLCanvasElement | null, skeleton: Skeleton | null) {
+  const ctx = canvas?.getContext('2d')
+  if (!ctx) return
+  if (skeleton) drawSkeleton(ctx, skeleton)
+  else ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
 }
 
 /** An angle as people read it, such as "92°". */
@@ -40,10 +53,13 @@ function describe(skeleton: Skeleton | null): string {
 
 export default function App() {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const landmarkerRef = useRef<PoseLandmarker | null>(null)
 
   const [model, setModel] = useState<Model>({ step: 'loading' })
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
+  // The video's width divided by its height. Until it's known, keep a wide space free.
+  const [shape, setShape] = useState(16 / 9)
   const [unplayable, setUnplayable] = useState(false)
   const [result, setResult] = useState<FrameResult | null>(null)
 
@@ -60,6 +76,7 @@ export default function App() {
     const skeleton = landmarks
       ? fromMediaPipe(landmarks, video.videoWidth, video.videoHeight)
       : null
+    draw(canvasRef.current, skeleton)
     setResult({ time: video.currentTime, ms, skeleton })
   }, [])
 
@@ -98,18 +115,34 @@ export default function App() {
     return () => URL.revokeObjectURL(videoUrl)
   }, [videoUrl])
 
+  /** Wipes the drawing and the result, because they belong to a frame that has gone. */
+  function clearResult() {
+    draw(canvasRef.current, null)
+    setResult(null)
+  }
+
   /** A clip was chosen: show it, and forget everything about the previous one. */
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    setResult(null)
+    clearResult()
     setUnplayable(false)
     setVideoUrl(URL.createObjectURL(file))
   }
 
-  /** Some browsers open a video they can't show, with a width of 0. */
+  /** The browser has opened the video and knows its size, so the canvas can take the same size. */
   function handleLoadedMetadata() {
-    if (!videoRef.current?.videoWidth) setUnplayable(true)
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas) return
+    // Some browsers open a video they can't show, with a width of 0.
+    if (!video.videoWidth) {
+      setUnplayable(true)
+      return
+    }
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    setShape(video.videoWidth / video.videoHeight)
   }
 
   return (
@@ -120,7 +153,7 @@ export default function App() {
             Movement analyser
           </Typography>
           <Typography color="textSecondary">
-            Pause the video anywhere, and the app finds your joints in that frame.
+            Pause the video anywhere, and the app draws your joints on that frame.
           </Typography>
         </Box>
 
@@ -142,24 +175,42 @@ export default function App() {
         )}
 
         {videoUrl ? (
+          // As wide as the page, but never taller than three quarters of the screen.
           <Box
-            component="video"
-            ref={videoRef}
-            src={videoUrl}
-            controls
-            muted
-            playsInline
-            preload="auto"
-            onLoadedMetadata={handleLoadedMetadata}
-            onError={() => setUnplayable(true)}
-            onLoadedData={analyseFrame}
-            onSeeked={analyseFrame}
-            onPause={analyseFrame}
-            // While the video plays, the last result belongs to a frame that has gone.
-            onPlay={() => setResult(null)}
-            // As wide as the page, but never taller than three quarters of the screen.
-            sx={{ width: '100%', maxHeight: '75vh', borderRadius: 1, bgcolor: 'black' }}
-          />
+            sx={{
+              position: 'relative',
+              width: `min(100%, calc(75vh * ${shape}))`,
+              aspectRatio: shape,
+              alignSelf: 'center',
+              overflow: 'hidden',
+              borderRadius: 1,
+              bgcolor: 'black',
+            }}
+          >
+            <Box
+              component="video"
+              ref={videoRef}
+              src={videoUrl}
+              controls
+              muted
+              playsInline
+              preload="auto"
+              onLoadedMetadata={handleLoadedMetadata}
+              onError={() => setUnplayable(true)}
+              onLoadedData={analyseFrame}
+              onSeeked={analyseFrame}
+              onPause={analyseFrame}
+              onPlay={clearResult}
+              sx={LAYER}
+            />
+            {/* Clicks go through the drawing, so the video's own controls still work. */}
+            <Box
+              component="canvas"
+              ref={canvasRef}
+              aria-hidden="true"
+              sx={{ ...LAYER, pointerEvents: 'none' }}
+            />
+          </Box>
         ) : (
           <Typography color="textSecondary">Choose a side-view video of a set to start.</Typography>
         )}
