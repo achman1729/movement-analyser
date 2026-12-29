@@ -14,8 +14,11 @@ pipeline:
         os: linux
         arch: amd64
       timeout: 15m
+      # Named here, so a run started by a pull request knows where to find it.
       clone:
         enabled: true
+        repo: movement-analyser
+        connector: github
       steps:
         - name: Lint, test and build
           id: lint_test_build
