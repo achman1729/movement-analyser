@@ -1,12 +1,15 @@
 # Purpose: Starts the Harness pipeline for every pull request.
 # How it works: GitHub tells Harness when a pull request is opened or gets a new commit, and Harness
-# then checks that pull request. A new commit stops the run for the previous one.
+# then checks that pull request. A new commit stops the run for the previous one. Harness doesn't read
+# this file by itself: paste it into the pipeline's Triggers page, again after every change.
 trigger:
   name: Pull request
   identifier: pull_request
   orgIdentifier: default
   projectIdentifier: movement_analyser
   pipelineIdentifier: movement_analyser
+  # Use pipeline.yaml as it is on the pull request's own branch.
+  pipelineBranchName: <+trigger.branch>
   source:
     type: Webhook
     spec:
@@ -19,6 +22,9 @@ trigger:
           autoAbortPreviousExecutions: true
           payloadConditions: []
           headerConditions: []
+          # The repository is public, so anyone can open a pull request from a copy of it. Only run
+          # code from branches in this repository.
+          jexlCondition: <+trigger.payload.pull_request.head.repo.full_name> == "achman1729/movement-analyser"
           actions:
             - Open
             - Reopen
