@@ -1,5 +1,36 @@
+# Purpose: The checks that Harness runs on a pull request, next to GitHub Actions.
+# How it works: Harness reads the repository, then one step runs the same commands as the "check" job
+# in .github/workflows/ci.yml, except the SonarQube scan. If you change the commands in one file,
+# change them in the other too. It uses no secrets.
+# The trigger that starts it on a pull request is saved in Harness, on the pipeline's Triggers page.
+# The repository is public, so keep the trigger's condition that only accepts branches of this
+# repository. Without it, Harness would run code from anyone's copy.
 pipeline:
   stages:
-    - steps:
-        - run:
-            script: echo "hello world"
+    - name: Check
+      id: check
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      timeout: 15m
+      clone:
+        enabled: true
+      steps:
+        - name: Lint, test and build
+          id: lint_test_build
+          run:
+            # The same Node version as in .nvmrc.
+            container: node:22
+            shell: bash
+            env:
+              CI: 'true'
+            script: |-
+              set -e
+              npm install --global pnpm@12
+              pnpm install --frozen-lockfile
+              pnpm lint
+              pnpm format:check
+              pnpm typecheck
+              pnpm test:coverage
+              pnpm build
