@@ -1,0 +1,211 @@
+# Purpose: Everything one website of this app needs on AWS. The live site and the test site each get
+# their own copy.
+# How it works: Upload this file to CloudFormation in the region us-east-1, once with Site set to
+# "live" and then once with "test". It has to be us-east-1, because CloudFront's firewall only exists
+# there. The files sit in a private S3 bucket, CloudFront serves them, and GitHub may upload new ones.
+# Afterwards, copy the values from the Outputs tab to the GitHub environment with the same name.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Movement analyser website
+
+Parameters:
+  Site:
+    Type: String
+    Description: Create "live" first, because it also sets up the GitHub sign-in that both sites use.
+    AllowedValues: [live, test]
+  RepositoryId:
+    Type: String
+    Description: The number GitHub gave the repository. It stays the same if the repository is renamed.
+    Default: '1516169149'
+    AllowedPattern: '[0-9]+'
+  RepositoryOwner:
+    Type: String
+    Default: achman1729
+    AllowedPattern: '[A-Za-z0-9-]+'
+
+Conditions:
+  IsLive: !Equals [!Ref Site, live]
+
+Resources:
+  # The built files. Nobody can open the bucket directly.
+  Files:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
+  FilesPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Files
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: OnlyThisWebsiteReads
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${Files.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Website}'
+          - Sid: OnlyEncryptedConnections
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt Files.Arn
+              - !Sub '${Files.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  FilesAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub 'movement-analyser-${Site}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # The $0 plan has no custom header rules, so this small function adds the headers. The most important
+  # part is "connect-src 'self'": the app may only talk to its own address, so nothing can leave the
+  # device, not even the usage reports MediaPipe sends to Google.
+  SecurityHeaders:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub 'movement-analyser-${Site}-headers'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Adds the security headers
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        var policy = [
+          "default-src 'self'",
+          "script-src 'self' 'wasm-unsafe-eval'",
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' blob: data:",
+          "media-src 'self' blob:",
+          "worker-src 'self' blob:",
+          "connect-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+          "frame-ancestors 'none'"
+        ].join('; ');
+
+        function handler(event) {
+          var headers = event.response.headers;
+          headers['content-security-policy'] = { value: policy };
+          headers['strict-transport-security'] = { value: 'max-age=31536000' };
+          headers['x-content-type-options'] = { value: 'nosniff' };
+          headers['referrer-policy'] = { value: 'no-referrer' };
+          return event.response;
+        }
+
+  # The $0 plan requires a firewall. This one lets everyone in.
+  Firewall:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Scope: CLOUDFRONT
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        SampledRequestsEnabled: false
+        CloudWatchMetricsEnabled: false
+        MetricName: !Sub 'movement-analyser-${Site}'
+
+  Website:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub 'Movement analyser, ${Site} site'
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        DefaultRootObject: index.html
+        WebACLId: !GetAtt Firewall.Arn
+        Origins:
+          - Id: files
+            DomainName: !GetAtt Files.RegionalDomainName
+            OriginAccessControlId: !Ref FilesAccess
+            S3OriginConfig: {}
+        DefaultCacheBehavior:
+          TargetOriginId: files
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          # AWS's own "CachingOptimized" rules. They follow the cache time each file is uploaded with.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          FunctionAssociations:
+            - EventType: viewer-response
+              FunctionARN: !GetAtt SecurityHeaders.FunctionARN
+
+  # Puts the website on the $0 plan, which never charges for extra traffic. AWS refuses this for an
+  # account that is still on its Free Tier.
+  FreePlan:
+    Type: AWS::PricingPlanManager::Subscription
+    Properties:
+      PlanFamily: CloudFront
+      PlanTier: FREE
+      ResourceArns:
+        - !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Website}'
+        - !GetAtt Firewall.Arn
+
+  # Lets GitHub sign in without a saved key. An AWS account can hold only one of these, so the test
+  # site uses the one from the live site.
+  GitHubSignIn:
+    Type: AWS::IAM::OIDCProvider
+    Condition: IsLive
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  # What GitHub may do after signing in: change the files of this one website, and nothing else.
+  # Only jobs of this repository that run in the GitHub environment of the same name can use it.
+  UploadRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: !Sub 'GitHub uploads the ${Site} site of the movement analyser'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub 'arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:repository_id: !Ref RepositoryId
+                token.actions.githubusercontent.com:environment: !Ref Site
+              StringLike:
+                token.actions.githubusercontent.com:sub: !Sub 'repo:${RepositoryOwner}*:environment:${Site}'
+      Policies:
+        - PolicyName: upload-files
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Files.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub '${Files.Arn}/*'
+
+Outputs:
+  Address:
+    Description: The address of the website. In GitHub, save it as SITE_URL.
+    Value: !Sub 'https://${Website.DomainName}'
+  Bucket:
+    Description: In GitHub, save it as AWS_BUCKET.
+    Value: !Ref Files
+  Role:
+    Description: In GitHub, save it as AWS_ROLE.
+    Value: !GetAtt UploadRole.Arn
