@@ -41,13 +41,15 @@ export async function analyseVideo(
       total,
       (index) => readFrame(frameTime(index, fps)),
       // Find the joints in one frame, then show them on the page.
-      async (bitmap, index) => {
+      (bitmap, index) => {
         // The model returns a list of people. It looks for one, so take the first.
         const landmarks = landmarker.detectForVideo(bitmap, (index * 1000) / fps).landmarks[0]
         bitmap.close()
         const skeleton = landmarks ? fromMediaPipe(landmarks, width, height) : null
         frames.push(skeleton)
         onFrame(frames.length, total, skeleton)
+        // The model has already answered by now, so there is nothing left to wait for.
+        return Promise.resolve()
       },
       signal,
     )
