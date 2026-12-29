@@ -1,7 +1,8 @@
 # Purpose: Publishes these documents as a website after every push to the docs branch.
-# How it works: Two jobs, one after the other. "build" turns the Markdown files into a website.
-# "publish" hands it to GitHub Pages. If the build fails, for example because a link points to a page
-# that doesn't exist, nothing is published and the last version stays online.
+# How it works: "build" turns the Markdown files into a website, and "publish" then hands it to GitHub
+# Pages. If the build fails, for example because a link points to a page that doesn't exist, nothing
+# is published and the last version stays online. "snyk" runs next to them, and the page never waits
+# for it.
 name: Docs
 
 on:
@@ -24,7 +25,8 @@ jobs:
         with:
           # The whole history, because every page shows when it was last changed.
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6
+      # Pinned to one exact commit, so nobody can change what this step runs.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12
       - uses: actions/setup-node@v5
@@ -49,3 +51,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Snyk remembers the packages that build this page, and sends an email when a new security problem
+  # turns up in one of them. It needs the secret SNYK_TOKEN.
+  snyk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # "--dev" because every package here is a build tool, and Snyk skips those otherwise.
+      - run: npx --yes snyk@1.1310.0 monitor --dev
