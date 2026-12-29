@@ -36,6 +36,7 @@ export default defineConfig({
         items: [
           { text: 'Build plan', link: '/build-plan' },
           { text: 'Release plan', link: '/release-plan' },
+          { text: 'Model speeds', link: '/model-speeds' },
         ],
       },
     ],

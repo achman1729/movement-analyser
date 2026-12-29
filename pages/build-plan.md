@@ -258,8 +258,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
   Switch between lite, full and heavy. The panel shows ms per frame and the total time.
 - [ ] **Feature 4: Compare the model speeds**
 
-  Note ms per frame for each model on your phone and laptop.
-
+  Note ms per frame for each model on your phone and laptop, on the page [Model speeds](./model-speeds.md).
 - [ ] **Feature 5: Cover everything with tests**
 
   Unit tests cover all plain code and Playwright covers the page in Chrome. The checks on GitHub fail below 100%.
