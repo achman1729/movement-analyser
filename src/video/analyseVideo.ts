@@ -1,12 +1,13 @@
 /**
  * Purpose: Analyses a whole video. This is what the Analyse button starts.
- * How it works: It loads the pose model, reads each frame, finds the joints and collects them in a
- * Recording. The model's memory is always given back at the end, even after an error or Cancel.
+ * How it works: It starts a pose worker, reads each frame, finds the joints and collects them in a
+ * Recording. The worker always stops at the end, even after an error or Cancel.
  */
 import { frameCount, frameTime, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
-import { loadPoseLandmarker, type ModelVariant } from '../pose/landmarker'
 import { fromMediaPipe } from '../pose/mapping'
+import type { ModelVariant } from '../pose/messages'
+import { PoseClient } from '../pose/poseClient'
 import { processFrames } from './processFrames'
 import { createFrameReader } from './readFrame'
 
@@ -19,7 +20,7 @@ export interface AnalyseOptions {
   onFrame: (done: number, total: number, skeleton: Skeleton | null) => void
 }
 
-/** Finds the joints in every frame of a loaded video. Aborting the signal stops it. */
+/** Finds the joints in every frame of a loaded video. Aborting the signal stops it straight away. */
 export async function analyseVideo(
   video: HTMLVideoElement,
   { variant, fps, onFrame }: AnalyseOptions,
@@ -30,33 +31,40 @@ export async function analyseVideo(
     throw new Error('This video has no size or length the browser can read. Try another clip.')
   }
 
-  video.pause()
   const total = frameCount(duration, fps)
   const frames: (Skeleton | null)[] = []
-  // Load the model afresh for each analysis, because its timestamps may never go back.
-  const { landmarker } = await loadPoseLandmarker(variant)
-  try {
+  const pose = new PoseClient()
+  // A promise that only ever fails, as soon as Cancel is pressed.
+  const cancelled = new Promise<never>((_resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+  })
+
+  /** Loads the model, then takes every frame through it. */
+  async function run(): Promise<void> {
+    video.pause()
+    await pose.load(variant)
     const readFrame = createFrameReader(video)
     await processFrames(
       total,
       (index) => readFrame(frameTime(index, fps)),
       // Find the joints in one frame, then show them on the page.
-      (bitmap, index) => {
-        // The model returns a list of people. It looks for one, so take the first.
-        const landmarks = landmarker.detectForVideo(bitmap, (index * 1000) / fps).landmarks[0]
-        bitmap.close()
-        const skeleton = landmarks ? fromMediaPipe(landmarks, width, height) : null
+      async (bitmap, index) => {
+        const { landmarks } = await pose.detect(bitmap, (index * 1000) / fps)
+        const skeleton = landmarks && fromMediaPipe(landmarks, width, height)
         frames.push(skeleton)
         onFrame(frames.length, total, skeleton)
-        // The model has already answered by now, so there is nothing left to wait for.
-        return Promise.resolve()
       },
       signal,
     )
+  }
+
+  try {
+    // Whichever comes first: the finished analysis, or Cancel.
+    await Promise.race([run(), cancelled])
     return { fps, frames }
   } finally {
     // Free the model's memory and go back to the start of the video, whatever happened.
-    landmarker.close()
+    pose.stop()
     video.currentTime = 0
   }
 }

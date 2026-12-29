@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "postinstall": "node scripts/copy-wasm.mjs",
+    "wasm": "node scripts/copy-wasm.mjs",
     "models": "node scripts/download-models.mjs",
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "pnpm wasm && vite",
+    "build": "pnpm wasm && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
