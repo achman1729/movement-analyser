@@ -1,14 +1,11 @@
 /**
- * Purpose: Fails the checks on GitHub when SonarQube finds a serious issue, and lets smaller ones
- * pass.
+ * Purpose: Fails the checks on GitHub when SonarQube finds any issue.
  * How it works: It runs right after the scan. It waits until SonarQube has worked through the
- * report, asks for the open issues, and stops with an error if one is critical or high, or worse.
+ * report, asks for the open issues, lists them, and stops with an error if there are any.
  */
 import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-// SonarQube rates an issue twice: with its older names, and with the newer ones the website shows.
-const SERIOUS = new Set(['BLOCKER', 'CRITICAL', 'HIGH'])
 const MAX_WAIT_MS = 5 * 60 * 1000
 const PAGE_SIZE = 500
 
@@ -53,11 +50,6 @@ async function openIssues(server, project) {
   }
 }
 
-const severities = (issue) => [
-  issue.severity,
-  ...(issue.impacts ?? []).map((impact) => impact.severity),
-]
-
 // The scanner leaves this file behind. Each line is a name, an equals sign and a value.
 const report = Object.fromEntries(
   readFileSync('.scannerwork/report-task.txt', 'utf8')
@@ -68,12 +60,10 @@ const report = Object.fromEntries(
 
 await waitForReport(report.serverUrl, report.ceTaskId)
 const issues = await openIssues(report.serverUrl, report.projectKey)
-const serious = issues.filter((issue) => severities(issue).some((name) => SERIOUS.has(name)))
 
-for (const issue of serious) {
+for (const issue of issues) {
   const file = issue.component.slice(issue.component.indexOf(':') + 1)
-  console.error(`✗ ${file}:${issue.line ?? 1} ${issue.message} (${issue.rule})`)
+  console.error(`✗ ${file}:${issue.line ?? 1} ${issue.message} (${issue.severity}, ${issue.rule})`)
 }
-console.log(`SonarQube: ${issues.length} open issues, ${serious.length} critical or high.`)
-console.log(`See them all: ${report.dashboardUrl}`)
-if (serious.length > 0) process.exitCode = 1
+console.log(`SonarQube: ${issues.length} open issues. See them at ${report.dashboardUrl}`)
+if (issues.length > 0) process.exitCode = 1

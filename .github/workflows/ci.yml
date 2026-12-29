@@ -32,6 +32,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Sonar's own rules are part of this, so they check every push and pull request.
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
@@ -43,7 +44,7 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      - name: Fail on critical or high issues
+      - name: Fail on any SonarQube issue
         if: env.USE_SONAR == 'true'
         run: node scripts/check-sonar.mjs
         env:
