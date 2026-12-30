@@ -25,6 +25,8 @@ Three rules keep this working:
 
 Name a branch after its title in the build plan, in lower case, with dashes and without “the” or “a”. The feature “Scaffold the repo” becomes `feature/scaffold-repo`. Shorten a long title.
 
+Title a feature’s pull request, and the commit it becomes, like `Feature1(epic1): scaffold the repo`. That way every commit in `release` shows which epic it belongs to.
+
 The middle number of a version is the epic’s number:
 
 | Epic | Branch | Version |
@@ -77,7 +79,7 @@ When it works, open a pull request into the epic:
 
 ```bash
 git push -u origin feature/run-pose-landmarker
-gh pr create --base epic/draw-skeleton --title "Feature 1: Run Pose Landmarker on the paused frame" --body ""
+gh pr create --base epic/draw-skeleton --title "Feature1(epic2): run Pose Landmarker on the paused frame" --body ""
 ```
 
 Then merge it:
