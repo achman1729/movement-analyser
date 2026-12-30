@@ -4,6 +4,7 @@
  * chose. Runs with `pnpm test`, without a browser.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { currentSession } from '../log/log'
 import type { PoseReply } from './messages'
 import { PoseClient } from './poseClient'
 
@@ -40,7 +41,7 @@ describe('PoseClient', () => {
     replyWith({ type: 'loaded', delegate: 'CPU' })
     expect(await new PoseClient().load('heavy', true)).toBe('CPU')
     expect(postMessage).toHaveBeenCalledWith(
-      { type: 'load', variant: 'heavy', traceBack: true },
+      { type: 'load', variant: 'heavy', traceBack: true, session: currentSession() },
       [],
     )
   })
@@ -53,8 +54,11 @@ describe('PoseClient', () => {
   })
 
   it('passes on what went wrong in the worker', async () => {
-    replyWith({ type: 'failed', message: 'model failed' })
-    await expect(new PoseClient().load('full', false)).rejects.toThrow('model failed')
+    replyWith({ type: 'failed', message: 'model failed', stack: 'at the worker' })
+    await expect(new PoseClient().load('full', false)).rejects.toMatchObject({
+      message: 'model failed',
+      stack: 'at the worker',
+    })
   })
 
   it('refuses a reply that does not fit the question', async () => {

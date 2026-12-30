@@ -5,6 +5,7 @@
  * without a browser.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { log } from '../log/log'
 import { carryOn } from './carryOn'
 
 let page: EventTarget & { hidden: boolean }
@@ -34,7 +35,7 @@ const failLater = () => {
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(log, 'warn').mockImplementation(() => {})
   page = Object.assign(new EventTarget(), { hidden: false })
   vi.stubGlobal('document', page)
   count = 0

@@ -12,6 +12,8 @@ import type { PoseReply, PoseRequest } from './messages'
 
 vi.mock('./landmarker', () => ({ loadPoseLandmarker: vi.fn() }))
 
+/** The visit of the page that started the worker. */
+const session = 'the page'
 const nose = { x: 0.5, y: 0.1, z: 0, visibility: 0.9 }
 const detectForVideo = vi.fn()
 /** Whether the browser has taken the graphics card away. */
@@ -25,8 +27,9 @@ const bitmap = { close } as unknown as ImageBitmap
 const postMessage = vi.fn<(reply: PoseReply) => void>()
 const worker: {
   postMessage: typeof postMessage
+  addEventListener: () => void
   onmessage?: (event: { data: PoseRequest }) => void
-} = { postMessage }
+} = { postMessage, addEventListener: vi.fn() }
 
 /** Sends one message and waits for the reply. */
 async function ask(data: PoseRequest): Promise<PoseReply> {
@@ -55,7 +58,7 @@ afterEach(() => {
 
 describe('the pose worker', () => {
   it('loads a model and says where it runs', async () => {
-    expect(await ask({ type: 'load', variant: 'lite', traceBack: true })).toEqual({
+    expect(await ask({ type: 'load', variant: 'lite', traceBack: true, session })).toEqual({
       type: 'loaded',
       delegate: 'GPU',
     })
@@ -63,7 +66,7 @@ describe('the pose worker', () => {
   })
 
   it('finds the joints in a frame and frees its memory', async () => {
-    await ask({ type: 'load', variant: 'full', traceBack: false })
+    await ask({ type: 'load', variant: 'full', traceBack: false, session })
     found({ landmarks: [[nose]] })
     expect(await ask({ type: 'detect', bitmap, timestampMs: 33 })).toEqual({
       type: 'detected',
@@ -77,13 +80,13 @@ describe('the pose worker', () => {
   })
 
   it('gives null when there is nobody in the frame', async () => {
-    await ask({ type: 'load', variant: 'full', traceBack: false })
+    await ask({ type: 'load', variant: 'full', traceBack: false, session })
     found({ landmarks: [] })
     expect(await ask({ type: 'detect', bitmap, timestampMs: 0 })).toMatchObject({ landmarks: null })
   })
 
   it('traces the back in the body mask, on the same scale as the joints', async () => {
-    await ask({ type: 'load', variant: 'full', traceBack: true })
+    await ask({ type: 'load', variant: 'full', traceBack: true, session })
     // Standing at 60% of the width and facing right, in a mask of 10 by 20 pixels.
     const at = { leftShoulder: [0.6, 0.2], leftHip: [0.6, 0.6], leftHeel: [0.6, 0.9] }
     const landmarks: object[] = []
@@ -110,12 +113,13 @@ describe('the pose worker', () => {
   })
 
   it('does not trust the answer once the graphics card is gone', async () => {
-    await ask({ type: 'load', variant: 'full', traceBack: false })
+    await ask({ type: 'load', variant: 'full', traceBack: false, session })
     found({ landmarks: [] })
     isLost.mockReturnValue(true)
     expect(await ask({ type: 'detect', bitmap, timestampMs: 0 })).toEqual({
       type: 'failed',
       message: 'The browser took the graphics card away. Try it again.',
+      stack: expect.any(String),
     })
   })
 
@@ -123,6 +127,19 @@ describe('the pose worker', () => {
     expect(await ask({ type: 'detect', bitmap, timestampMs: 0 })).toEqual({
       type: 'failed',
       message: 'The pose model has not loaded yet.',
+      stack: expect.stringContaining('pose.worker'),
     })
+  })
+
+  it('also passes on a problem that is only a text', async () => {
+    vi.mocked(loadPoseLandmarker).mockRejectedValue('no memory')
+    const reply = await ask({ type: 'load', variant: 'full', traceBack: false, session })
+    expect(reply).toEqual({ type: 'failed', message: 'no memory', stack: undefined })
+  })
+
+  it('logs under the visit of the page', async () => {
+    const { currentSession } = await import('../log/log')
+    await ask({ type: 'load', variant: 'full', traceBack: false, session })
+    expect(currentSession()).toBe(session)
   })
 })

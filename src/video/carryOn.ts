@@ -6,6 +6,7 @@
  * gets nowhere although the page was on the screen all the time, something else is wrong, and it
  * gives up.
  */
+import { log } from '../log/log'
 
 /** After how many seconds without a sign of life the work counts as stuck. */
 const STUCK_SECONDS = 15
@@ -70,7 +71,7 @@ export async function carryOn<Result>(
     } catch (error) {
       cancel.throwIfAborted()
       if (!wasHidden && done() === before) throw error
-      console.warn('The analysis was interrupted and carries on.', error)
+      log.warn('analysis interrupted', error, { done: done(), wasHidden })
     } finally {
       clearInterval(timer)
       cancel.removeEventListener('abort', onCancel)

@@ -3,7 +3,7 @@
  * How it works: `status` says what the app is doing, and the page shows whatever fits that. Analyse
  * takes every frame through the model (video/analyseVideo.ts). After that, the skeleton follows the
  * video (ui/FramePanel.tsx), on a canvas that lies exactly over it. The joints of the whole set can
- * be saved as a file. Material UI's components do the styling, with the theme in ui/theme.ts.
+ * be saved as a file, and so can the logs. Material UI's components do the styling, with the theme in ui/theme.ts.
  */
 import {
   Alert,
@@ -18,6 +18,9 @@ import {
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { recordingToJson, type CameraView, type Recording } from './engine/recording'
 import { errorMessage } from './errorMessage'
+import { log } from './log/log'
+import { logFileName, logsToText } from './log/logFile'
+import { keptEntries, type Details } from './log/logStore'
 import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
 import { keepSetting, keptSetting } from './storage/setting'
@@ -58,7 +61,16 @@ const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } 
 /** Saves the joints as a file with the clip's name, such as squat-01.json for squat-01.mp4. */
 function saveJoints(recording: Recording) {
   downloadText(`${recording.clip.replace(/\.[^.]+$/, '')}.json`, recordingToJson(recording))
+  log.info('joints saved')
 }
+
+/** Saves the logs of the past week as a file, to load into OpenSearch. */
+async function saveLogs() {
+  downloadText(logFileName(new Date()), logsToText(await keptEntries()))
+}
+
+/** What the logs may know about a video: never its name, because that can be personal. */
+const aboutFile = (file: File): Details => ({ type: file.type, bytes: file.size })
 
 export default function App() {
   // The file field and the canvas on the page, and the switch that cancels a running analysis.
@@ -91,6 +103,7 @@ export default function App() {
         list.items.add(file)
         fileRef.current!.files = list.files
         setClip({ file, url: URL.createObjectURL(file) })
+        log.info('video restored', aboutFile(file))
       }
       setRestoring(false)
     }
@@ -121,6 +134,7 @@ export default function App() {
     const file = event.target.files?.[0]
     if (!file) return
     changeClip(file)
+    log.info('video chosen', aboutFile(file))
     void keepVideo(file)
   }
 
@@ -128,20 +142,28 @@ export default function App() {
   function handleRemove() {
     fileRef.current!.value = ''
     changeClip(null)
+    log.info('video removed')
     void forgetVideo()
   }
 
   /** The browser has opened the video and knows its size. */
   function handleLoadedMetadata(player: HTMLVideoElement, file: File) {
     // Some browsers open a video they can't show, with a width of 0.
-    if (player.videoWidth) setVideo({ player, file })
-    else handleUnplayable()
+    if (!player.videoWidth) {
+      handleUnplayable(player, file)
+      return
+    }
+    setVideo({ player, file })
+    const { videoWidth: width, videoHeight: height, duration: seconds } = player
+    log.info('video opened', { width, height, seconds })
   }
 
   /** The browser can't show this file at all. */
-  function handleUnplayable() {
+  function handleUnplayable(player: HTMLVideoElement, file: File) {
     const message = "This browser can't play this video. It may be HEVC: film in H.264 instead."
     setStatus({ step: 'failed', message })
+    // The browser's own explanation, if it has one.
+    log.error('video refused', player.error?.message ?? 'no picture', aboutFile(file))
   }
 
   /** The Analyse button: takes the whole video through the model and shows the progress. */
@@ -149,6 +171,8 @@ export default function App() {
     const controller = new AbortController()
     abortRef.current = controller
     setStatus({ step: 'loading' })
+    const choices = { model: variant, fps, view }
+    log.info('analysis started', choices)
     showSkeleton(canvasRef.current, null)
     try {
       const result = await analyseVideo(
@@ -169,8 +193,13 @@ export default function App() {
     } catch (error) {
       showSkeleton(canvasRef.current, null)
       // Pressing Cancel ends up here too, but that isn't a problem to report.
-      if (controller.signal.aborted) setStatus({ step: 'idle' })
-      else setStatus({ step: 'failed', message: errorMessage(error) })
+      if (controller.signal.aborted) {
+        setStatus({ step: 'idle' })
+        log.info('analysis cancelled', choices)
+      } else {
+        setStatus({ step: 'failed', message: errorMessage(error) })
+        log.error('analysis failed', error, choices)
+      }
     }
   }
 
@@ -298,7 +327,7 @@ export default function App() {
               playsInline
               preload="auto"
               onLoadedMetadata={(event) => handleLoadedMetadata(event.currentTarget, clip.file)}
-              onError={handleUnplayable}
+              onError={(event) => handleUnplayable(event.currentTarget, clip.file)}
               sx={LAYER}
             />
             {/* Clicks go through the drawing, so the video's own controls still work. */}
@@ -337,6 +366,10 @@ export default function App() {
             </Button>
           </>
         )}
+
+        <Button size="small" onClick={saveLogs} sx={{ alignSelf: 'flex-start' }}>
+          Save logs
+        </Button>
       </Stack>
     </Container>
   )

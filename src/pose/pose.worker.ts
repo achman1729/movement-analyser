@@ -6,16 +6,20 @@
 import type { MPMask } from '@mediapipe/tasks-vision'
 import { traceBack } from '../engine/back'
 import { errorMessage } from '../errorMessage'
+import { catchErrors } from '../log/catchErrors'
+import { joinSession } from '../log/log'
 import { loadPoseLandmarker, type LoadedModel } from './landmarker'
 import { fromMediaPipe, type NormalizedPoint } from './mapping'
 import type { PoseReply, PoseRequest } from './messages'
 
 /** The parts of a worker's global scope used here. TypeScript only knows the page's version. */
-interface WorkerScope {
+interface WorkerScope extends EventTarget {
   onmessage: ((event: MessageEvent<PoseRequest>) => void) | null
   postMessage(reply: PoseReply): void
 }
 const scope = self as unknown as WorkerScope
+// The page doesn't hear about everything that goes wrong in here.
+catchErrors(scope)
 
 /** The loaded model. It stays in memory between frames. */
 let model: LoadedModel | undefined
@@ -36,6 +40,7 @@ function findBack(landmarks: NormalizedPoint[], mask: MPMask): (NormalizedPoint 
 /** Does what one message asks and returns the reply to it. */
 async function answer(request: PoseRequest): Promise<PoseReply> {
   if (request.type === 'load') {
+    joinSession(request.session)
     model = await loadPoseLandmarker(request.variant, request.traceBack)
     return { type: 'loaded', delegate: model.delegate }
   }
@@ -60,6 +65,11 @@ async function answer(request: PoseRequest): Promise<PoseReply> {
 scope.onmessage = (event) => {
   answer(event.data).then(
     (reply) => scope.postMessage(reply),
-    (error: unknown) => scope.postMessage({ type: 'failed', message: errorMessage(error) }),
+    (error: unknown) =>
+      scope.postMessage({
+        type: 'failed',
+        message: errorMessage(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      }),
   )
 }

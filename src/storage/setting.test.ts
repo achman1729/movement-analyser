@@ -4,6 +4,7 @@
  * without a browser.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { log } from '../log/log'
 import { keepSetting, keptSetting } from './setting'
 
 const RATES = [
@@ -32,10 +33,12 @@ it('uses the standard value for a new or unknown setting', () => {
 })
 
 it('uses the standard value when the browser blocks storage', () => {
+  const warn = vi.spyOn(log, 'warn').mockImplementation(() => {})
   const blocked = () => {
     throw new Error('blocked')
   }
   vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked })
   keepSetting('fps', 60)
   expect(keptSetting('fps', RATES, 30)).toBe(30)
+  expect(warn).toHaveBeenCalledTimes(2)
 })

@@ -5,6 +5,7 @@
  * inside the pose worker.
  */
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import { log } from '../log/log'
 import type { Delegate, ModelVariant } from './messages'
 
 /** The app's full address. Vite's dev server refuses to load the runtime from a path like "/wasm". */
@@ -76,7 +77,7 @@ export async function loadPoseLandmarker(
   try {
     return await create('GPU')
   } catch (gpuError) {
-    console.warn('GPU delegate unavailable, falling back to CPU.', gpuError)
+    log.warn('graphics card not used', gpuError, { model: variant })
     return create('CPU')
   }
 }

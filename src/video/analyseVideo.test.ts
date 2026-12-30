@@ -4,6 +4,7 @@
  * the opened video. Runs with `pnpm test`, without a browser.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { log } from '../log/log'
 import { analyseVideo } from './analyseVideo'
 import { keepScreenOn } from './keepScreenOn'
 import { openVideo } from './openVideo'
@@ -99,7 +100,7 @@ describe('analyseVideo', () => {
   })
 
   it('carries on from the first missing frame after an interruption', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(log, 'warn').mockImplementation(() => {})
     const reply = (x: number) => ({ landmarks: [{ x, y: 0 }], back: null, ms: 20 })
     // Three frames come through, then the worker breaks down.
     for (const x of [0, 0.1, 0.2]) pose.detect.mockResolvedValueOnce(reply(x))

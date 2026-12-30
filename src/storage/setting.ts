@@ -4,12 +4,15 @@
  * A browser that blocks storage gives an error instead. Then the app just doesn't remember.
  */
 
+import { log } from '../log/log'
+
 /** Remembers what was chosen for a setting. */
 export function keepSetting(name: string, value: string | number): void {
   try {
     sessionStorage.setItem(name, String(value))
-  } catch {
-    // Nothing to do: the setting still works until the next refresh.
+  } catch (error) {
+    // The setting still works until the next refresh.
+    log.warn('setting not kept', error, { setting: name })
   }
 }
 
@@ -23,7 +26,8 @@ export function keptSetting<Value extends string | number>(
     const kept = sessionStorage.getItem(name)
     const choice = choices.find(([value]) => String(value) === kept)
     return choice ? choice[0] : standard
-  } catch {
+  } catch (error) {
+    log.warn('setting not read', error, { setting: name })
     return standard
   }
 }

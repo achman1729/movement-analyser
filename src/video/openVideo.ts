@@ -6,6 +6,7 @@
  * that frame on. Without a decoder, or if the new one fails at once, the player takes over
  * (readFrame.ts). Either way, no frame is lost.
  */
+import { log } from '../log/log'
 import { createFrameReader, frameSize, type VideoFrameImage } from './readFrame'
 
 /** How the frames were read: by the decoder in one go, or by the player one jump at a time. */
@@ -44,6 +45,7 @@ export async function openVideo(
         } catch (error) {
           // Cancel stops the decoder too, and then the player has to stay where it is.
           if (stopped) throw error
+          log.warn('decoder failed', error, { seconds: times[index] })
           decoder.stop()
           const rest = works ? times.slice(index) : null
           works = false

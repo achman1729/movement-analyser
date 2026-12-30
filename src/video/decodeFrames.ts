@@ -6,6 +6,7 @@
  * https:// and localhost pages, and not for every kind of video.
  */
 import { BlobSource, CanvasSink, Input, MATROSKA, MP4, QTFF, WEBM } from 'mediabunny'
+import { log } from '../log/log'
 import type { FrameSize, VideoFrameImage } from './readFrame'
 
 /** The opened video. Always call `stop` when you're done, to free the browser's decoder. */
@@ -50,8 +51,9 @@ export async function openDecoder(
         input.dispose()
       },
     }
-  } catch {
+  } catch (error) {
     // A file Mediabunny can't open. The player may still be able to.
+    log.warn('decoder could not open the video', error)
     input.dispose()
     return null
   }

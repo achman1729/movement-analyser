@@ -1,7 +1,7 @@
 /**
  * Purpose: The messages the page and the pose worker send each other.
  * How it works: A worker runs apart from the page and shares no variables with it, so everything
- * travels as a message. Both sides use these types, so TypeScript catches any mismatch.
+ * travels as a message. The session makes the worker's logs part of the same visit as the page's. Both sides use these types, so TypeScript catches any mismatch.
  */
 import type { NormalizedPoint } from './mapping'
 
@@ -12,7 +12,7 @@ export type Delegate = 'GPU' | 'CPU'
 
 /** What the page sends to the pose worker. */
 export type PoseRequest =
-  | { type: 'load'; variant: ModelVariant; traceBack: boolean }
+  | { type: 'load'; variant: ModelVariant; traceBack: boolean; session: string }
   | { type: 'detect'; bitmap: ImageBitmap; timestampMs: number }
 
 /** What the worker sends back: exactly one reply per request. */
@@ -27,4 +27,4 @@ export type PoseReply =
       /** How long it took, in milliseconds. */
       ms: number
     }
-  | { type: 'failed'; message: string }
+  | { type: 'failed'; message: string; stack?: string }

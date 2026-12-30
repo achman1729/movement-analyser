@@ -5,6 +5,7 @@
  */
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { log } from '../log/log'
 
 vi.mock('@mediapipe/tasks-vision', () => ({
   FilesetResolver: { forVisionTasks: vi.fn() },
@@ -70,7 +71,7 @@ describe('loadPoseLandmarker', () => {
   })
 
   it('falls back to the processor when the graphics card fails', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => {})
     create.mockRejectedValueOnce(new Error('no GPU'))
     const loaded = await load()
     expect(loaded).toMatchObject({ landmarker: model, delegate: 'CPU' })

@@ -4,6 +4,7 @@
  * decoder fail. Runs with `pnpm test`, without a browser.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { log } from '../log/log'
 import { openDecoder } from './decodeFrames'
 import { openVideo } from './openVideo'
 
@@ -80,12 +81,16 @@ describe('openVideo', () => {
   })
 
   it('lets the player take over from the frame where the decoder fails twice', async () => {
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => {})
     decoder.next.mockResolvedValueOnce('decoded').mockRejectedValue(new Error('broken'))
     const video = await open()
     expect(await video.read(0)).toBe('decoded')
     expect(await video.read(1)).toBe('player at 0.2')
     expect(await video.read(2)).toBe('player at 0.3')
     expect(video.method()).toBe('player')
+    // Once for each decoder, with the moment in the video.
+    expect(warn).toHaveBeenCalledTimes(2)
+    expect(warn).toHaveBeenCalledWith('decoder failed', expect.any(Error), { seconds: 0.2 })
     expect(decoder.next).toHaveBeenCalledTimes(3)
     expect(decoder.stop).toHaveBeenCalledTimes(2)
   })
