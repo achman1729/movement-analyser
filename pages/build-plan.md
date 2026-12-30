@@ -301,7 +301,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 3: Trace the back line**
 
   Find the edge of your back and save it with the joints.
-- [ ] **Tech: Optimise the code**
+- [x] **Tech: Optimise the code**
 
   Read through the whole project, and make it faster and simpler without changing what it does. It has a `tech/` branch, because it isn’t a feature.
 
