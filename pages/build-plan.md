@@ -298,7 +298,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 2: Replay with the skeleton**
 
   Play the video with the stored skeleton synced to it.
-- [ ] **Feature 3: Trace the back line**
+- [x] **Feature 3: Trace the back line**
 
   Find the edge of your back and save it with the joints.
 - [ ] **Tech: Optimise the code**
