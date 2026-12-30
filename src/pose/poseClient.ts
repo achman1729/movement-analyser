@@ -12,7 +12,10 @@ export class PoseClient {
     type: 'module',
   })
 
-  /** Loads a model, and says whether to trace the back too, which takes extra time. Resolves with where it runs: the GPU or the CPU. */
+  /**
+   * Loads a model, and says whether to trace the back too, which takes extra time. Resolves with
+   * where it runs: the GPU or the CPU.
+   */
   async load(variant: ModelVariant, traceBack: boolean): Promise<Delegate> {
     const reply = await this.ask({ type: 'load', variant, traceBack })
     if (reply.type !== 'loaded') throw new Error(`Unexpected reply: ${reply.type}`)
