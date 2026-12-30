@@ -44,7 +44,10 @@ const jumpTo = (page: Page, time: number) =>
     video.currentTime = to
   }, time)
 
-/** Plays for a second, then pauses. Notes each frame number on the page, and where the video stopped. */
+/**
+ * Plays for a second, then pauses. Notes each frame number on the page, and the time of the last
+ * picture. `currentTime` won't do for that: in WebKit it can be some frames away from the picture.
+ */
 const replay = (page: Page) =>
   page.locator('video').evaluate(async (video: HTMLVideoElement) => {
     const shown: number[] = []
@@ -53,13 +56,18 @@ const replay = (page: Page) =>
       if (frame !== shown.at(-1)) shown.push(frame)
     })
     watcher.observe(document.body, { subtree: true, characterData: true, childList: true })
+    let time = 0
+    video.requestVideoFrameCallback(function onPicture(_now, picture) {
+      time = picture.mediaTime
+      video.requestVideoFrameCallback(onPicture)
+    })
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
     await video.play()
     await wait(1000)
     video.pause()
     await wait(300)
     watcher.disconnect()
-    return { shown, time: video.currentTime }
+    return { shown, time }
   })
 
 /** An empty canvas holds only zeros, so any other number means something was drawn. */
@@ -92,8 +100,8 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   expect(shown.length, 'frames shown while playing').toBeGreaterThan(5)
   expect(shown, 'frames in order').toEqual(shown.toSorted((a, b) => a - b))
   expect(await isDrawn(page), 'skeleton after playing').toBe(true)
-  // The browser can stop between two pictures, so allow one frame of difference.
-  expect(Math.abs(shown[shown.length - 1] - (time * 30 + 1))).toBeLessThan(2)
+  // The time is the very start of a picture, so look a bit further.
+  expect(shown.at(-1), 'frame on pause').toBe(Math.floor(time * 30 + 0.1) + 1)
 
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')

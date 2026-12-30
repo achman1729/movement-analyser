@@ -27,7 +27,7 @@ class FakeVideo extends EventTarget {
   }
 }
 
-it('reports the current moment, every picture, jump and pause, until it is stopped', () => {
+it('reports the current moment, every picture and every jump, until it is stopped', () => {
   const video = new FakeVideo()
   const onTime = vi.fn()
   const stop = followVideo(video as unknown as HTMLVideoElement, onTime)
@@ -35,14 +35,11 @@ it('reports the current moment, every picture, jump and pause, until it is stopp
   video.show(0.2)
   video.currentTime = 2
   video.dispatchEvent(new Event('seeked'))
-  video.currentTime = 2.1
-  video.dispatchEvent(new Event('pause'))
-  expect(onTime.mock.calls).toEqual([[0], [0.1], [0.2], [2], [2.1]])
+  expect(onTime.mock.calls).toEqual([[0], [0.1], [0.2], [2]])
 
   stop()
-  video.show(2.2)
+  video.show(2.1)
   video.dispatchEvent(new Event('seeked'))
-  video.dispatchEvent(new Event('pause'))
-  expect(onTime).toHaveBeenCalledTimes(5)
+  expect(onTime).toHaveBeenCalledTimes(4)
   expect(video.waiting.size).toBe(0)
 })

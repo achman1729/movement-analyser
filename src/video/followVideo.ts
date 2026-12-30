@@ -1,8 +1,8 @@
 /**
  * Purpose: Tells the page which moment of the video is showing, so the skeleton can keep up.
  * How it works: The browser can call back when it shows a picture, but only once per request, so
- * this asks again each time. It also listens for jumps and pauses: some browsers stay silent while
- * the video is paused, and Safari can still be a few pictures behind at the moment you pause.
+ * this asks again each time. It also listens for seeking, because some browsers stay silent while
+ * the video is paused.
  */
 
 /**
@@ -15,15 +15,13 @@ export function followVideo(video: HTMLVideoElement, onTime: (time: number) => v
     request = video.requestVideoFrameCallback(onFrame)
   })
 
-  const onStill = () => onTime(video.currentTime)
-  video.addEventListener('seeked', onStill)
-  video.addEventListener('pause', onStill)
+  const onSeeked = () => onTime(video.currentTime)
+  video.addEventListener('seeked', onSeeked)
   // Report the current moment straight away, before anything moves.
-  onStill()
+  onTime(video.currentTime)
 
   return () => {
     video.cancelVideoFrameCallback(request)
-    video.removeEventListener('seeked', onStill)
-    video.removeEventListener('pause', onStill)
+    video.removeEventListener('seeked', onSeeked)
   }
 }
