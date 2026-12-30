@@ -14,12 +14,13 @@ export interface Spread {
 
 /** Sums up a list of times in milliseconds, rounded to a tenth. */
 export function spread(values: number[]): Spread {
-  if (values.length === 0) return { average: 0, p95: 0, longest: 0 }
   const sorted = values.toSorted((a, b) => a - b)
+  const longest = sorted.at(-1)
+  if (longest === undefined) return { average: 0, p95: 0, longest: 0 }
   const round = (value: number) => Math.round(value * 10) / 10
   return {
     average: round(sorted.reduce((sum, value) => sum + value, 0) / sorted.length),
     p95: round(sorted[Math.ceil(sorted.length * 0.95) - 1]),
-    longest: round(sorted[sorted.length - 1]),
+    longest: round(longest),
   }
 }
