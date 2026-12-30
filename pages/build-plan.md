@@ -291,15 +291,18 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 ### Epic 5: Replay and save the set
 
-- [ ] **Feature 1: Save the joints**
+- [x] **Feature 1: Save the joints**
 
   Store the landmarks of every frame, tagged with the camera view, and export them as JSON test fixtures.
-- [ ] **Feature 2: Replay with the skeleton**
+- [x] **Feature 2: Replay with the skeleton**
 
   Play the video with the stored skeleton synced to it.
 - [ ] **Feature 3: Trace the back line**
 
   Find the edge of your back and save it with the joints.
+- [ ] **Tech: Optimise the code**
+
+  Read through the whole project, and make it faster and simpler without changing what it does. It has a `tech/` branch, because it isn’t a feature.
 
 ### Epic 6: Test in real browsers
 

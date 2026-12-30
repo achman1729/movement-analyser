@@ -27,6 +27,8 @@ Name a branch after its title in the build plan, in lower case, with dashes and 
 
 Title a feature’s pull request, and the commit it becomes, like `Feature1(epic1): scaffold the repo`. That way every commit in `release` shows which epic it belongs to.
 
+Work that isn’t a feature, such as making the code faster, gets a `tech/` branch and a title like `Tech(epic5): optimise the code`.
+
 The middle number of a version is the epic’s number:
 
 | Epic | Branch | Version |
