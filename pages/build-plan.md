@@ -285,7 +285,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 6: Read the video in one go**
 
   Let the browser’s own decoder unpack each frame once, instead of jumping to every frame. It brings a 30-second set on your phone under 60 seconds.
-- [ ] **Feature 7: Keep the chosen video**
+- [x] **Feature 7: Keep the chosen video**
 
   The video, model and frame rate survive a refresh until you close the tab. A button removes the video.
 
