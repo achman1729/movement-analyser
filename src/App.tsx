@@ -75,12 +75,12 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null)
 
   // What you chose.
-  const [videoUrl, setVideoUrl] = useState<string | null>(null)
+  const [clip, setClip] = useState<{ file: File; url: string } | null>(null)
   const [variant, setVariant] = useState<ModelVariant>('full')
   const [fps, setFps] = useState(30)
 
-  // What the app knows so far. `video` is the player on the page, once the clip in it has loaded.
-  const [video, setVideo] = useState<HTMLVideoElement | null>(null)
+  // What the app knows so far. `video` is the player on the page and its file, once loaded.
+  const [video, setVideo] = useState<{ player: HTMLVideoElement; file: File } | null>(null)
   const [status, setStatus] = useState<Status>({ step: 'idle' })
   // The frame the video stands still on, or null while it plays.
   const [frameIndex, setFrameIndex] = useState<number | null>(null)
@@ -91,9 +91,9 @@ export default function App() {
 
   // Release the previous video file when a new one is chosen.
   useEffect(() => {
-    if (!videoUrl) return
-    return () => URL.revokeObjectURL(videoUrl)
-  }, [videoUrl])
+    if (!clip) return
+    return () => URL.revokeObjectURL(clip.url)
+  }, [clip])
 
   /** Shows the joints found in the frame the video stopped on, once the clip is analysed. */
   function showFrame({ currentTarget: player }: SyntheticEvent<HTMLVideoElement>) {
@@ -114,15 +114,15 @@ export default function App() {
     const file = event.target.files?.[0]
     if (!file) return
     clearFrame()
-    setVideoUrl(URL.createObjectURL(file))
+    setClip({ file, url: URL.createObjectURL(file) })
     setVideo(null)
     setStatus({ step: 'idle' })
   }
 
   /** The browser has opened the video and knows its size. */
-  function handleLoadedMetadata({ currentTarget: player }: SyntheticEvent<HTMLVideoElement>) {
+  function handleLoadedMetadata(player: HTMLVideoElement, file: File) {
     // Some browsers open a video they can't show, with a width of 0.
-    if (player.videoWidth) setVideo(player)
+    if (player.videoWidth) setVideo({ player, file })
     else handleUnplayable()
   }
 
@@ -133,7 +133,7 @@ export default function App() {
   }
 
   /** The Analyse button: takes the whole video through the model and shows the progress. */
-  async function handleAnalyse(player: HTMLVideoElement) {
+  async function handleAnalyse(player: HTMLVideoElement, file: File) {
     const controller = new AbortController()
     abortRef.current = controller
     setStatus({ step: 'loading' })
@@ -141,6 +141,7 @@ export default function App() {
     try {
       const result = await analyseVideo(
         player,
+        file,
         {
           variant,
           fps,
@@ -161,8 +162,8 @@ export default function App() {
   }
 
   // The video's size in pixels. Until it's known, keep a wide space free for it.
-  const width = video?.videoWidth ?? 16
-  const height = video?.videoHeight ?? 9
+  const width = video?.player.videoWidth ?? 16
+  const height = video?.player.videoHeight ?? 9
   const shape = width / height
 
   return (
@@ -216,7 +217,7 @@ export default function App() {
             <Button
               variant="contained"
               disabled={!video}
-              onClick={video ? () => handleAnalyse(video) : undefined}
+              onClick={video ? () => handleAnalyse(video.player, video.file) : undefined}
             >
               Analyse
             </Button>
@@ -238,7 +239,7 @@ export default function App() {
         </Stack>
         {status.step === 'failed' && <Alert severity="error">{status.message}</Alert>}
 
-        {videoUrl ? (
+        {clip ? (
           // As wide as the page, but never taller than three quarters of the screen.
           <Box
             sx={{
@@ -253,12 +254,12 @@ export default function App() {
           >
             <Box
               component="video"
-              src={videoUrl}
+              src={clip.url}
               controls={!busy}
               muted
               playsInline
               preload="auto"
-              onLoadedMetadata={handleLoadedMetadata}
+              onLoadedMetadata={(event) => handleLoadedMetadata(event.currentTarget, clip.file)}
               onError={handleUnplayable}
               onSeeked={showFrame}
               onPause={showFrame}
@@ -273,7 +274,12 @@ export default function App() {
               width={width}
               height={height}
               aria-hidden="true"
-              sx={{ ...LAYER, pointerEvents: 'none' }}
+              // During the analysis the player stands still, so cover it while the skeleton moves.
+              sx={{
+                ...LAYER,
+                pointerEvents: 'none',
+                bgcolor: status.step === 'running' ? 'black' : undefined,
+              }}
             />
           </Box>
         ) : (

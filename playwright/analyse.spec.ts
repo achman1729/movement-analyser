@@ -52,6 +52,8 @@ const isDrawn = (page: Page) =>
 test('analyses a clip and shows the joints wherever it stops', async ({ page }) => {
   await startAnalysis(page, SQUAT, 'full')
   await waitForResult(page)
+  // The fast way: the browser unpacks the video itself.
+  await expect(page.getByRole('row', { name: 'Reading the video' })).toContainText('in one go')
   await expect(page.getByRole('row', { name: 'Frames read' })).toContainText(`${FRAMES}`)
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
 
@@ -69,6 +71,15 @@ test('analyses a clip and shows the joints wherever it stops', async ({ page }) 
   expect(await isDrawn(page), 'skeleton while playing').toBe(false)
   await page.locator('video').evaluate((video: HTMLVideoElement) => video.pause())
   await expect(page.getByText('Near side')).toBeVisible()
+})
+
+test('also finds every frame in a browser that cannot decode videos itself', async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(globalThis, 'VideoDecoder'))
+  await startAnalysis(page, SQUAT, 'lite')
+  await waitForResult(page)
+  const reading = page.getByRole('row', { name: 'Reading the video' })
+  await expect(reading).toContainText('jumping to each')
+  await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
 })
 
 test('says what it cannot see', async ({ page }) => {
