@@ -3,6 +3,7 @@
 # How it works: Upload this file to CloudFormation in the region us-east-1, once with Site set to
 # "live" and then once with "test". It has to be us-east-1, because CloudFront's firewall only exists
 # there. The files sit in a private S3 bucket, CloudFront serves them, and GitHub may upload new ones.
+# Under "Stack creation options", turn on termination protection, so nobody deletes a site by accident.
 # Afterwards, copy the values from the Outputs tab to the GitHub environment with the same name.
 AWSTemplateFormatVersion: '2010-09-09'
 Description: Movement analyser website
@@ -26,10 +27,25 @@ Conditions:
   IsLive: !Equals [!Ref Site, live]
 
 Resources:
-  # The built files. Nobody can open the bucket directly.
+  # The built files. Nobody can open the bucket directly. A replaced or deleted file stays available
+  # as an old version for 30 days, so a bad upload can be undone. GitHub can't delete old versions.
   Files:
     Type: AWS::S3::Bucket
+    # Deleting the site leaves the files in place. Only a first creation that fails cleans them up.
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
     Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+            ExpiredObjectDeleteMarker: true
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -77,7 +93,8 @@ Resources:
 
   # The $0 plan has no custom header rules, so this small function adds the headers. The most important
   # part is "connect-src 'self'": the app may only talk to its own address, so nothing can leave the
-  # device, not even the usage reports MediaPipe sends to Google.
+  # device, not even the usage reports MediaPipe sends to Google. The permissions line switches off
+  # things the app never uses. The app does keep the screen awake, so that one isn't in the list.
   SecurityHeaders:
     Type: AWS::CloudFront::Function
     Properties:
@@ -107,10 +124,12 @@ Resources:
           headers['strict-transport-security'] = { value: 'max-age=31536000' };
           headers['x-content-type-options'] = { value: 'nosniff' };
           headers['referrer-policy'] = { value: 'no-referrer' };
+          headers['cross-origin-opener-policy'] = { value: 'same-origin' };
+          headers['permissions-policy'] = { value: 'accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()' };
           return event.response;
         }
 
-  # The $0 plan requires a firewall. This one lets everyone in.
+  # The firewall. It lets everyone in, except what these three rules stop. The $0 plan allows five.
   Firewall:
     Type: AWS::WAFv2::WebACL
     Properties:
@@ -121,6 +140,47 @@ Resources:
         SampledRequestsEnabled: false
         CloudWatchMetricsEnabled: false
         MetricName: !Sub 'movement-analyser-${Site}'
+      Rules:
+        # Addresses that Amazon knows from attacks.
+        - Name: known-attackers
+          Priority: 0
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesAmazonIpReputationList
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: false
+            MetricName: known-attackers
+        # Requests that only make sense as an attack.
+        - Name: known-bad-requests
+          Priority: 1
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesKnownBadInputsRuleSet
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: false
+            MetricName: known-bad-requests
+        # One address may ask for 1,000 files in 5 minutes. Opening the app takes about ten.
+        - Name: too-many-requests
+          Priority: 2
+          Action:
+            Block: {}
+          Statement:
+            RateBasedStatement:
+              AggregateKeyType: IP
+              EvaluationWindowSec: 300
+              Limit: 1000
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: false
+            MetricName: too-many-requests
 
   Website:
     Type: AWS::CloudFront::Distribution
