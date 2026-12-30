@@ -1,8 +1,10 @@
 /**
  * Purpose: Picks how to read the frames of a video: in one go if the browser can, or else by moving
  * the player to each frame.
- * How it works: It tries the browser's decoder first (decodeFrames.ts). Without one, or if the
- * decoder fails halfway, the player takes over from that frame on (readFrame.ts), so no frame is lost.
+ * How it works: It tries the browser's decoder first (decodeFrames.ts). A browser can take the
+ * decoder away halfway, for example while you look at another tab, so then it opens a new one from
+ * that frame on. Without a decoder, or if the new one fails at once, the player takes over
+ * (readFrame.ts). Either way, no frame is lost.
  */
 import { createFrameReader, frameSize, type VideoFrameImage } from './readFrame'
 
@@ -28,18 +30,29 @@ export async function openVideo(
   // Loaded only now, because it's a third of the app's code and the page can show without it.
   const { openDecoder } = await import('./decodeFrames')
   let decoder = await openDecoder(file, times, frameSize(video))
+  /** Whether this decoder has given a picture yet. If not, another one won't either. */
+  let works = false
   let stopped = false
 
   return {
     read: async (index) => {
-      if (decoder) {
+      while (decoder) {
         try {
-          return await decoder.next()
+          const image = await decoder.next()
+          works = true
+          return image
         } catch (error) {
           // Cancel stops the decoder too, and then the player has to stay where it is.
           if (stopped) throw error
           decoder.stop()
-          decoder = null
+          const rest = works ? times.slice(index) : null
+          works = false
+          decoder = rest && (await openDecoder(file, rest, frameSize(video)))
+          // Cancel may have come while the new one was opening.
+          if (stopped) {
+            decoder?.stop()
+            throw error
+          }
         }
       }
       return readFromPlayer(times[index])
