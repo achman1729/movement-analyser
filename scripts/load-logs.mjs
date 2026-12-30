@@ -33,6 +33,12 @@ const mappings = {
   },
 }
 
+/**
+ * An error as one plain line. It can quote a piece of a log file, and whoever wrote that could hide
+ * line breaks or commands for the terminal in it.
+ */
+const reason = (error) => error.message.replaceAll(/[\n\r]/g, ' ').replaceAll(/\p{Cc}/gu, '')
+
 /** Sends a request, and stops with a clear message if that fails. */
 async function send(url, options) {
   const response = await fetch(url, options).catch(() => {
@@ -115,8 +121,8 @@ async function load(file) {
   })
   if (errors) {
     const refused = items.filter(({ index }) => index.error)
-    const reason = refused[0].index.error.reason
-    throw new Error(`OpenSearch refused ${refused.length} of ${items.length} entries: ${reason}`)
+    const why = refused[0].index.error.reason
+    throw new Error(`OpenSearch refused ${refused.length} of ${items.length} entries: ${why}`)
   }
   console.log(`✓ ${basename(file)}: ${entries.length} entries`)
 }
@@ -151,12 +157,12 @@ try {
   for (const file of files) {
     await load(file).catch((error) => {
       // Carry on with the other files, but let the command end as failed.
-      console.error(`✗ ${basename(file)}: ${error.message}`)
+      console.error(`✗ ${basename(file)}: ${reason(error)}`)
       process.exitCode = 1
     })
   }
   console.log(`Open the dashboard: ${DASHBOARDS}/app/dashboards#/view/${DASHBOARD}`)
 } catch (error) {
-  console.error(`✗ ${error.message}`)
+  console.error(`✗ ${reason(error)}`)
   process.exitCode = 1
 }
