@@ -18,7 +18,7 @@ vi.mock('../pose/poseClient', () => ({
 vi.mock('./openVideo', () => ({ openVideo: vi.fn() }))
 
 const bitmap = {} as ImageBitmap
-const file = new Blob()
+const file = new File([], 'squat.mp4')
 const source = { read: vi.fn(), method: vi.fn(), stop: vi.fn() }
 
 /** A pretend video of one second, unless told otherwise. */
@@ -32,7 +32,7 @@ const fakeVideo = (changes = {}) =>
     ...changes,
   }) as unknown as HTMLVideoElement
 
-const options = { variant: 'full', fps: 10, onFrame: vi.fn() } as const
+const options = { variant: 'full', fps: 10, view: 'side', onFrame: vi.fn() } as const
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -56,7 +56,15 @@ describe('analyseVideo', () => {
     )
 
     const skeleton = { nose: { x: 50, y: 100, visibility: 1 } }
-    expect(recording).toEqual({ fps: 10, frames: [null, ...Array(9).fill(skeleton)] })
+    expect(recording).toEqual({
+      clip: 'squat.mp4',
+      view: 'side',
+      model: 'mediapipe-full',
+      fps: 10,
+      width: 100,
+      height: 200,
+      frames: [null, ...Array(9).fill(skeleton)],
+    })
     expect(timing).toMatchObject({
       delegate: 'GPU',
       modelMs: 20,

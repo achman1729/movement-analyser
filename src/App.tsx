@@ -2,7 +2,8 @@
  * Purpose: The whole page: choose a clip, analyse it, then pause anywhere to see your joints.
  * How it works: `status` says what the app is doing, and the page shows whatever fits that. Analyse
  * takes every frame through the model (video/analyseVideo.ts). After that, each time the video stops
- * on a frame, the joints found there are drawn on a canvas that lies exactly over the video.
+ * on a frame, the joints found there are drawn on a canvas that lies exactly over the video. The
+ * joints of the whole set can be saved as a file.
  * Material UI's components do the styling, with the theme in ui/theme.ts.
  */
 import {
@@ -18,13 +19,20 @@ import {
 } from '@mui/material'
 import { type ChangeEvent, type SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { sideAngles } from './engine/angles'
-import { frameIndexAt, frameTime } from './engine/recording'
+import {
+  frameIndexAt,
+  frameTime,
+  recordingToJson,
+  type CameraView,
+  type Recording,
+} from './engine/recording'
 import type { Skeleton } from './engine/types'
 import { errorMessage } from './errorMessage'
 import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
+import { downloadText } from './ui/download'
 import { drawSkeleton } from './ui/drawSkeleton'
 import { TimingPanel } from './ui/TimingPanel'
 import { analyseVideo, type Analysis } from './video/analyseVideo'
@@ -38,6 +46,11 @@ const MODELS: [ModelVariant, string][] = [
 const FRAME_RATES: [number, string][] = [
   [30, '30'],
   [60, '60'],
+]
+const VIEWS: [CameraView, string][] = [
+  ['side', 'Side'],
+  ['front', 'Front'],
+  ['back', 'Back'],
 ]
 
 /** What the app is doing with the chosen video. Each step carries only the details it needs. */
@@ -71,6 +84,11 @@ function describe(skeleton: Skeleton | null): string {
   return `Near side: ${side} · knee ${formatAngle(knee)} · hip ${formatAngle(hip)}`
 }
 
+/** Saves the joints as a file with the clip's name, such as squat-01.json for squat-01.mp4. */
+function saveJoints(recording: Recording) {
+  downloadText(`${recording.clip.replace(/\.[^.]+$/, '')}.json`, recordingToJson(recording))
+}
+
 export default function App() {
   // The file field and the canvas on the page, and the switch that cancels a running analysis.
   const fileRef = useRef<HTMLInputElement>(null)
@@ -81,6 +99,7 @@ export default function App() {
   const [clip, setClip] = useState<{ file: File; url: string } | null>(null)
   const [variant, setVariant] = useState(() => keptSetting('model', MODELS, 'full'))
   const [fps, setFps] = useState(() => keptSetting('fps', FRAME_RATES, 30))
+  const [view, setView] = useState(() => keptSetting('view', VIEWS, 'side'))
   // Whether it's still looking for the video from before a refresh.
   const [restoring, setRestoring] = useState(true)
 
@@ -113,6 +132,7 @@ export default function App() {
   // Remember the settings for the next refresh.
   useEffect(() => keepSetting('model', variant), [variant])
   useEffect(() => keepSetting('fps', fps), [fps])
+  useEffect(() => keepSetting('view', view), [view])
 
   // Release the previous video file when a new one is chosen.
   useEffect(() => {
@@ -183,6 +203,7 @@ export default function App() {
         {
           variant,
           fps,
+          view,
           onFrame: (done, total, skeleton) => {
             draw(canvasRef.current, skeleton)
             setStatus({ step: 'running', done, total })
@@ -251,6 +272,13 @@ export default function App() {
             choices={FRAME_RATES}
             disabled={busy}
             onChange={setFps}
+          />
+          <ChoiceField
+            label="Camera view"
+            value={view}
+            choices={VIEWS}
+            disabled={busy}
+            onChange={setView}
           />
         </Stack>
 
@@ -331,10 +359,10 @@ export default function App() {
             />
           </Box>
         ) : (
-          <Typography color="textSecondary">Choose a side-view video of a set to start.</Typography>
+          <Typography color="textSecondary">Choose a video of a set to start.</Typography>
         )}
 
-        {/* The results: the frame the video stopped on, and how long it all took. */}
+        {/* The results: the frame the video stopped on, how long it all took, and the file to keep. */}
         {recording && frameIndex !== null && (
           <Paper component="section" variant="outlined" sx={{ p: 2 }}>
             <Typography>
@@ -344,7 +372,18 @@ export default function App() {
             <Typography>{describe(recording.frames[frameIndex])}</Typography>
           </Paper>
         )}
-        {analysis && <TimingPanel analysis={analysis} />}
+        {analysis && (
+          <>
+            <TimingPanel analysis={analysis} />
+            <Button
+              variant="outlined"
+              onClick={() => saveJoints(analysis.recording)}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              Save joints as JSON
+            </Button>
+          </>
+        )}
       </Stack>
     </Container>
   )
