@@ -1,5 +1,6 @@
 /**
- * Purpose: Reads still pictures out of a video, each at an exact time.
+ * Purpose: Reads still pictures out of a video, each at an exact time. This is the slow way, for when
+ * the browser can't do it in one go (decodeFrames.ts).
  * How it works: It moves the video to a time, waits until the new picture is up, draws it on a
  * hidden canvas and copies that into a bitmap, which can be handed to the pose worker.
  */
@@ -14,6 +15,18 @@ export interface VideoFrameImage {
   start: number | null
 }
 
+/** The size of the pictures handed to the model, in pixels. */
+export interface FrameSize {
+  width: number
+  height: number
+}
+
+/** The size of the video's frames, shrunk to what the model can use. Small videos keep their size. */
+export function frameSize({ videoWidth, videoHeight }: HTMLVideoElement): FrameSize {
+  const scale = Math.min(1, MAX_SIDE / Math.max(videoWidth, videoHeight))
+  return { width: Math.round(videoWidth * scale), height: Math.round(videoHeight * scale) }
+}
+
 /** Waits a while, then gives null. */
 const wait = (ms: number) => new Promise<null>((resolve) => setTimeout(resolve, ms, null))
 
@@ -21,11 +34,8 @@ const wait = (ms: number) => new Promise<null>((resolve) => setTimeout(resolve, 
 export function createFrameReader(
   video: HTMLVideoElement,
 ): (time: number) => Promise<VideoFrameImage> {
-  // One small canvas is reused for every frame. A video that is already small keeps its size.
-  const scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(video.videoWidth * scale)
-  canvas.height = Math.round(video.videoHeight * scale)
+  // One small canvas is reused for every frame.
+  const canvas = Object.assign(document.createElement('canvas'), frameSize(video))
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This browser could not create a canvas to read the video with.')
 

@@ -9,7 +9,7 @@ import { fromMediaPipe } from '../pose/mapping'
 import type { Delegate, ModelVariant } from '../pose/messages'
 import { PoseClient } from '../pose/poseClient'
 import { processFrames } from './processFrames'
-import { createFrameReader } from './readFrame'
+import { openVideo, type ReadMethod } from './openVideo'
 
 /** What the page chooses before it starts. */
 export interface AnalyseOptions {
@@ -28,6 +28,8 @@ export interface Timing {
   modelMs: number
   /** Average time to read one frame from the video, in milliseconds. */
   readMs: number
+  /** Whether the frames were read in one go, or by moving the player to each of them. */
+  readMethod: ReadMethod
   /** From start to finish, including loading the model, in seconds. */
   totalSeconds: number
   /** Frames that were the same as the one before, as far as the browser can tell. */
@@ -44,9 +46,10 @@ export interface Analysis {
 const average = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
 
-/** Finds the joints in every frame of a loaded video. Aborting the signal stops it straight away. */
+/** Finds the joints in every frame of a loaded video, and of the file it plays. Aborting the signal stops it straight away. */
 export async function analyseVideo(
   video: HTMLVideoElement,
+  file: Blob,
   { variant, fps, onFrame }: AnalyseOptions,
   signal: AbortSignal,
 ): Promise<Analysis> {
@@ -65,23 +68,20 @@ export async function analyseVideo(
   /** When the previous frame started, to notice when the same one is read twice. */
   let lastStart: number | null = null
 
+  video.pause()
+  const times = Array.from({ length: total }, (_, index) => frameTime(index, fps))
+  const source = await openVideo(video, file, times)
   const pose = new PoseClient()
-  // A promise that only ever fails, as soon as Cancel is pressed.
-  const cancelled = new Promise<never>((_resolve, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-  })
 
   /** Loads the model, then takes every frame through it. */
   async function run(): Promise<Delegate> {
-    video.pause()
     const delegate = await pose.load(variant)
-    const readFrame = createFrameReader(video)
     await processFrames(
       total,
       // Read one frame, and note how long that took.
       async (index) => {
         const readStarted = performance.now()
-        const { bitmap, start } = await readFrame(frameTime(index, fps))
+        const { bitmap, start } = await source.read(index)
         readTimes.push(performance.now() - readStarted)
         if (start !== null && start === lastStart) repeats++
         lastStart = start
@@ -102,6 +102,11 @@ export async function analyseVideo(
   }
 
   try {
+    signal.throwIfAborted()
+    // A promise that only ever fails, as soon as Cancel is pressed.
+    const cancelled = new Promise<never>((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    })
     // Whichever comes first: the finished analysis, or Cancel.
     const delegate = await Promise.race([run(), cancelled])
     return {
@@ -110,12 +115,14 @@ export async function analyseVideo(
         delegate,
         modelMs: average(modelTimes),
         readMs: average(readTimes),
+        readMethod: source.method(),
         totalSeconds: (performance.now() - started) / 1000,
         repeats,
       },
     }
   } finally {
-    // Free the model's memory and go back to the start of the video, whatever happened.
+    // Free the memory of the decoder and the model, and go back to the start of the video, whatever happened.
+    source.stop()
     pose.stop()
     video.currentTime = 0
   }

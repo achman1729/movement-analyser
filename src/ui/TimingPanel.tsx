@@ -7,15 +7,18 @@ import type { Analysis } from '../video/analyseVideo'
 
 export function TimingPanel({ analysis }: Readonly<{ analysis: Analysis }>) {
   const { frames, fps } = analysis.recording
-  const { delegate, modelMs, readMs, totalSeconds, repeats } = analysis.timing
+  const { delegate, modelMs, readMs, readMethod, totalSeconds, repeats } = analysis.timing
   const found = frames.filter((skeleton) => skeleton !== null).length
+
+  // The player is several times slower, so this tells you why a video took long.
+  const how = readMethod === 'decoder' ? 'in one go' : 'jumping to each'
 
   /** One line of the table each: what it is, then its value. */
   const rows = [
     ['Frames read', `${frames.length}`],
     ['Person found in', `${found} frames`],
     ['Finding joints', `${modelMs.toFixed(0)} ms per frame on the ${delegate}`],
-    ['Reading the video', `${readMs.toFixed(0)} ms per frame`],
+    ['Reading the video', `${readMs.toFixed(0)} ms per frame, ${how}`],
     ['Total', `${totalSeconds.toFixed(1)} s for ${(frames.length / fps).toFixed(1)} s of video`],
   ]
 
