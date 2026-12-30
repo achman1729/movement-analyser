@@ -27,6 +27,7 @@ docker run --name "$ZAP" --network "container:$APP" --env APP_URL=http://localho
 
 rm -rf zap-reports
 mkdir zap-reports
+chmod 777 zap-reports
 docker cp --quiet "$ZAP:/tmp/zap-report.html" zap-reports/
 docker cp --quiet "$ZAP:/tmp/zap-report.json" zap-reports/
 docker exec "$APP" node scripts/check-zap.mjs
