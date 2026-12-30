@@ -145,6 +145,7 @@ export async function analyseVideo(
     return {
       recording: {
         clip: file.name,
+        exercise: 'squat',
         view,
         model: `mediapipe-${variant}`,
         fps,

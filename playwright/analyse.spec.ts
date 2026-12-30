@@ -120,6 +120,7 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   const { frames, ...details } = recordingFromJson(await readFile(await file.path(), 'utf8'))
   expect(details).toEqual({
     clip: 'drawn-squat-3s.mp4',
+    exercise: 'squat',
     view: 'side',
     model: 'mediapipe-full',
     fps: 30,
