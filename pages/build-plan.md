@@ -63,7 +63,7 @@ A 2026 validation study of BlazePose, the model inside Pose Landmarker, found it
 
 ## Schedule
 
-Twelve epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
+Thirteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
@@ -79,11 +79,12 @@ Twelve epics fill seven build weeks. At 20 hours each that makes 140 hours, plus
 | 5 | [Epic 10: Check squat form](#epic-10-check-squat-form)<br>Squat profile, six checks, flags, warnings | Fault clips get flagged, clean reps stay quiet |
 | 6 | [Epic 11: Take it to the gym](#epic-11-take-it-to-the-gym)<br>Guide screen, history, PWA, two real sessions | Film to report in under 2 minutes at the gym |
 | 7 | [Epic 12: Protect the app from hackers](#epic-12-protect-the-app-from-hackers)<br>List of attacks, safe accounts, hostile files, penetration test | The penetration test has no open finding of medium risk or higher |
+| 7 | [Epic 13: Log errors and speed](#epic-13-log-errors-and-speed)<br>Logs on the device, OpenSearch on your computer, signs of a break-in | An error, a slow analysis and a blocked address each show up in OpenSearch |
 | 8 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
 
 Every week has 20 hours, and week 8 is buffer.
 
-Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
+Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
 ## Squat form checks
 
@@ -427,6 +428,29 @@ No test can prove that an app is unhackable. This epic closes the holes it finds
 - [ ] **Feature 7: Fix the holes and test again**
 
   Give each finding a risk level. Fix everything of medium risk or higher, repeat the attack to prove it’s closed, and write down why any low risk stays.
+
+### Epic 13: Log errors and speed
+
+The app writes down what it does, what goes wrong, how long things take and signs of a break-in. The logs stay on your device for a week. You save them as a file and search them in [OpenSearch](https://opensearch.org), a search engine that runs in Docker on your own computer. So it costs nothing, and the app still sends nothing anywhere. The logs never hold a video, its name or your joints.
+
+- [ ] **Feature 1: Keep logs on the device**
+
+  A small logger that keeps entries through a refresh or a crash, and deletes them after a week.
+- [ ] **Feature 2: Search the logs in OpenSearch**
+
+  `pnpm logs:start` starts OpenSearch, and `pnpm logs:load` puts log files into it. A dashboard shows the errors, the speed and the signs of a break-in. Only your own computer can open it.
+- [ ] **Feature 3: Log errors and signs of a break-in**
+
+  Log every error in the app, each file it refuses, and everything the security header stops: what it was, and which code tried it. A button saves the logs as a file.
+- [ ] **Feature 4: Log the speed**
+
+  Log how long the page, the model, reading the video and the whole analysis take. Each analysis gets one entry with averages and the slowest frames, because an entry per frame would slow the app down.
+- [ ] **Feature 5: Record who changed the accounts**
+
+  Someone who changes the app can also switch off its logs, so the real evidence of a break-in is outside it. Load GitHub’s [security log](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/reviewing-your-security-log) and AWS’s [CloudTrail](https://aws.amazon.com/cloudtrail/pricing/) into OpenSearch too. Both keep 90 days for free, and show who did what and from where. This needs the sites from Epic 3. The free CloudFront plan has no visitor logs.
+- [ ] **Feature 6: Compare the live files with the build**
+
+  Check that the files on the live site are exactly the ones GitHub built. A swapped file then shows up, whoever put it there.
 
 ### Buffer week
 
