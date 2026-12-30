@@ -275,15 +275,18 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Feature 3: Add a model switch and a timing panel**
 
   Switch between lite, full and heavy. The panel shows ms per frame and the total time.
-- [ ] **Feature 4: Compare the model speeds**
+- [x] **Feature 4: Compare the model speeds**
 
   Note ms per frame for each model on your phone and laptop, on the page [Model speeds](./model-speeds.md).
 - [x] **Feature 5: Cover everything with tests**
 
   Unit tests cover all plain code and Playwright covers the page in Chrome. The checks on GitHub fail below 100%.
-- [ ] **Feature 6: Read the video in one go**
+- [x] **Feature 6: Read the video in one go**
 
   Let the browser’s own decoder unpack each frame once, instead of jumping to every frame. It brings a 30-second set on your phone under 60 seconds.
+- [ ] **Feature 7: Keep the chosen video**
+
+  The video, model and frame rate survive a refresh until you close the tab. A button removes the video.
 
 ### Epic 5: Replay and save the set
 

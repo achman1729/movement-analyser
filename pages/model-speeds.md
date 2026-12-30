@@ -15,17 +15,20 @@ Each row is one analysis of the first test clip, unless it says second clip, at 
 | Phone | Full | GPU | 25 ms per frame | 182 ms per frame | 165.1 s | 900 |
 | Phone, second clip | Full | GPU | 27 ms per frame | 69 ms per frame | 63.6 s | 900 |
 | Phone, real video | Full | GPU | 29 ms per frame | 115 ms per frame | 157.2 s for 45.4 s | 1362 |
+| Phone, real video, in one go | Full | GPU | 35 ms per frame | 1 ms per frame | 50.1 s for 45.4 s | 1362 |
 | Phone | Heavy | | | | | |
 
 The laptop has an Apple M5 chip and ran Chrome 159 on mains power, on 29 December 2026. Each model ran twice, and the table shows the second run. The first was the same within 1.5 seconds, except for lite, which took 34.0 seconds as the very first run.
 
 On the laptop, reading the video takes longer than finding the joints. The two run side by side, so the total is less than both together. That’s why a smaller model saves little time there.
 
-The phone is a Samsung Galaxy S23 Ultra, measured on 30 December 2026. Its model is fast enough, but reading the video takes much longer than finding the joints.
+The phone is a Samsung Galaxy S23 Ultra, measured on 30 December 2026. **It meets the goal:** reading the video in one go, it needs about 33 seconds for a 30-second set.
 
-Part of that is the test clip’s fault. To jump to a frame, the browser starts at the last complete picture before it (a keyframe) and works its way forward. The first clip had a keyframe only every 8 seconds, so most jumps were long ones. In a test on a computer without a graphics card, the same video with a keyframe every second read 3 times as fast: 17 ms per frame instead of 57. The second clip, below, has a keyframe every second. With it, **the phone needs 63.6 seconds instead of 165.1**, just over the 60-second goal.
+Before that, the app jumped to every frame, and reading the video took much longer than finding the joints.
 
-A real video from the phone, filmed at 60 frames per second in 1440 × 2560, took 157 seconds for 45 seconds of squats. That’s about 104 seconds for a 30-second set, well over the goal. So [Feature 6 of Epic 4](./build-plan.md#epic-4-analyse-the-whole-video) reads the video in one go, instead of jumping to every frame.
+Part of that is the test clip’s fault. To jump to a frame, the browser starts at the last complete picture before it (a keyframe) and works its way forward. The first clip had a keyframe only every 8 seconds, so most jumps were long ones. In a test on a computer without a graphics card, the same video with a keyframe every second read 3 times as fast: 17 ms per frame instead of 57. The second clip, below, has a keyframe every second. With it, the phone needed 63.6 seconds instead of 165.1, just over the 60-second goal.
+
+A real video from the phone, filmed at 60 frames per second in 1440 × 2560, took 157 seconds for 45 seconds of squats. That’s about 104 seconds for a 30-second set, well over the goal. So [Feature 6 of Epic 4](./build-plan.md#epic-4-analyse-the-whole-video) reads the video in one go, instead of jumping to every frame. The same video then took 50.1 seconds, three times faster.
 
 ## How to measure
 
