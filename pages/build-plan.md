@@ -322,16 +322,16 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 ### Epic 7: Measure the joint angles
 
-- [ ] **Feature 1: Clean the joints**
+- [x] **Feature 1: Clean the joints**
 
   Build the engine as a pure TypeScript module: named-joint mapping, pixel conversion, side choice, gap filling and smoothing.
-- [ ] **Feature 2: Compute the angles**
+- [x] **Feature 2: Compute the angles**
 
   Knee, hip, thigh, torso and shin, for every frame.
-- [ ] **Feature 3: Chart the angles**
+- [x] **Feature 3: Chart the angles**
 
   Show them over time, with a cursor synced to the video.
-- [ ] **Feature 4: Save the exercise**
+- [x] **Feature 4: Save the exercise**
 
   Store it with each recording, and treat files without one as squats.
 
