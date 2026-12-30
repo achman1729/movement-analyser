@@ -4,6 +4,7 @@
  * frame, and sends back exactly one reply. If something goes wrong, the reply says what.
  */
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
+import { errorMessage } from '../errorMessage'
 import { loadPoseLandmarker } from './landmarker'
 import type { PoseReply, PoseRequest } from './messages'
 
@@ -41,10 +42,6 @@ async function answer(request: PoseRequest): Promise<PoseReply> {
 scope.onmessage = (event) => {
   answer(event.data).then(
     (reply) => scope.postMessage(reply),
-    (error: unknown) =>
-      scope.postMessage({
-        type: 'failed',
-        message: error instanceof Error ? error.message : String(error),
-      }),
+    (error: unknown) => scope.postMessage({ type: 'failed', message: errorMessage(error) }),
   )
 }

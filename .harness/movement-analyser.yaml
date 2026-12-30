@@ -39,6 +39,10 @@ pipeline:
               pnpm typecheck
               pnpm test:coverage
               pnpm build
+              # The models aren't in git, so download the two the browser tests use.
+              pnpm models lite full
+              pnpm exec playwright install --with-deps chromium
+              pnpm test:playwright
         - name: Scan with SonarQube
           id: scan_with_sonarqube
           run:
@@ -53,6 +57,17 @@ pipeline:
               if [ -z "$DRONE_PULL_REQUEST" ]; then
                 echo "No pull request, so there is no SonarQube scan."
                 exit 0
+              fi
+              # Harness merges the pull request into its own copy of the target branch. Compared with
+              # that, nothing is new, and SonarQube would skip every new problem. So put that branch
+              # back to how it is on GitHub, and stop if there still is nothing to compare.
+              git config --global --add safe.directory "$PWD"
+              git fetch origin "+refs/heads/$DRONE_TARGET_BRANCH:refs/remotes/origin/$DRONE_TARGET_BRANCH"
+              git checkout --quiet --detach
+              git branch --force --no-track "$DRONE_TARGET_BRANCH" "origin/$DRONE_TARGET_BRANCH"
+              if git diff --quiet "$DRONE_TARGET_BRANCH...HEAD"; then
+                echo "No changes to scan. The target branch is not what it should be."
+                exit 1
               fi
               npx --yes @sonar/scan@5.1.0 \
                 -Dsonar.host.url=https://sonarcloud.io \
