@@ -33,10 +33,10 @@ jobs:
   - type: report
     parameters:
       template: traditional-html
-      reportDir: /zap/reports
+      reportDir: /tmp
       reportFile: zap-report.html
   - type: report
     parameters:
       template: traditional-json
-      reportDir: /zap/reports
+      reportDir: /tmp
       reportFile: zap-report.json

@@ -1,11 +1,11 @@
 /**
  * Purpose: Serves the built app the way AWS will, so ZAP scans what visitors would get.
- * How it works: It hands out the files in dist. It adds the security headers that the small CloudFront
+ * How it works: It reads all files in dist once, and then only hands out those. It adds the security headers that the small CloudFront
  * function in infra/site.yaml lists, so there is only one list of them.
  */
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { extname, join, normalize } from 'node:path'
+import { extname, join } from 'node:path'
 
 const PORT = 4173
 const TYPES = {
@@ -32,16 +32,24 @@ function readHeaders(template) {
 
 const securityHeaders = readHeaders(await readFile('infra/site.yaml', 'utf8'))
 
-const server = createServer(async (request, response) => {
+const files = new Map()
+for (const entry of await readdir('dist', { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile()) continue
+  const path = join(entry.parentPath, entry.name)
+  files.set(path.slice('dist'.length), {
+    body: await readFile(path),
+    type: TYPES[extname(path)] ?? 'application/octet-stream',
+  })
+}
+files.set('/', files.get('/index.html'))
+
+const server = createServer((request, response) => {
   for (const [name, value] of securityHeaders) response.setHeader(name, value)
-  const { pathname } = new URL(request.url, 'http://localhost')
-  const file = pathname === '/' ? 'index.html' : normalize(pathname)
-  try {
-    const body = await readFile(join('dist', file))
-    response.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
-    response.setHeader('Cache-Control', 'no-cache')
-    response.end(body)
-  } catch {
+  const file = files.get(request.url.split('?')[0])
+  if (file) {
+    response.writeHead(200, { 'Content-Type': file.type, 'Cache-Control': 'no-cache' })
+    response.end(file.body)
+  } else {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found')
   }
 })
