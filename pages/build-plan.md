@@ -69,7 +69,7 @@ Thirteen epics fill seven build weeks. At 20 hours each that makes 140 hours, pl
 | --- | --- | --- |
 | 1 | [Epic 1: Setup app](#epic-1-setup-app)<br>Scaffold the repo, pose models, Snyk and SonarQube, Harness | The app starts, and the checks from GitHub, Snyk, SonarQube and Harness pass |
 | 1 | [Epic 2: Draw skeleton on a canvas over the video](#epic-2-draw-skeleton-on-a-canvas-over-the-video)<br>Joints on the paused frame, skeleton, phone check | The skeleton tracks your own clip on laptop and phone |
-| 2 | [Epic 3: Put the app online](#epic-3-put-the-app-online)<br>AWS setup file, uploads from GitHub, test and live sites, security scans | A phone on mobile data opens the live address and finds the joints in a paused clip |
+| 2 | [Epic 3: Put the app online](#epic-3-put-the-app-online)<br>AWS setup file, uploads from GitHub, test and live sites, security scans, locked AWS account | A phone on mobile data opens the live address and finds the joints in a paused clip |
 | 2 | [Epic 4: Analyse the whole video](#epic-4-analyse-the-whole-video)<br>Every frame, Web Worker, model switch, timings, faster reading | A 30-second set processes with no skipped frames |
 | 2 | [Epic 5: Replay and save the set](#epic-5-replay-and-save-the-set)<br>Saved joints, synced replay, back line | The skeleton follows the whole replay, and the joints are saved |
 | 3 | [Epic 6: Test in real browsers](#epic-6-test-in-real-browsers)<br>Playwright, GitHub, Safari | Browser tests pass on GitHub, and Safari matches Chrome |
@@ -265,6 +265,15 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 5: Add SBOM and DAST checks**
 
   Every pull request makes a list of the packages in the app (the SBOM) and scans the running app for security holes with ZAP (the DAST). GitHub keeps the list and the scan report.
+- [ ] **Feature 6: Harden the sites**
+
+  Add more protection to the AWS setup file. The firewall blocks addresses known for attacks, and any address that sends far too many requests. The security headers also switch off everything in the browser that the app doesn’t need, such as the camera and location. AWS keeps the old copy of every file for 30 days, and the upload from GitHub can’t delete those copies, so a damaged site can be put back. Do this before Feature 3.
+- [ ] **Feature 7: Lock the AWS account**
+
+  You do this step yourself, before Feature 3. Turn on two-step sign-in for the [root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html), the account’s main sign-in, and never make access keys for it. Make a separate user for daily work. Set a [budget](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/) that emails you when AWS starts to cost money, and turn on [Access Analyzer](https://aws.amazon.com/iam/access-analyzer/pricing/), which warns you when something is open to outsiders. Both are free. On GitHub, let only `release` update the live site, and only after you approve the upload.
+- [ ] **Feature 8: Practise an emergency**
+
+  Write one page on what to do if someone gets in: stop the uploads, take the site offline, lock GitHub out of AWS and put the old files back. Try every step on the test site, before the live site opens to others.
 
 ### Epic 4: Analyse the whole video
 
@@ -415,7 +424,7 @@ No test can prove that an app is unhackable. This epic closes the holes it finds
   Write down what is worth attacking, how someone could get to it and what stops them today. The penetration test works through this list.
 - [ ] **Feature 2: Lock the accounts**
 
-  Turn on two-step sign-in for GitHub, AWS, Snyk, SonarQube and Harness. Give every GitHub job only the rights it needs, pin every action to one exact version, and check that a stranger’s pull request can’t reach the secrets or the websites.
+  Turn on two-step sign-in for GitHub, Snyk, SonarQube and Harness. AWS is locked in Epic 3. Give every GitHub job only the rights it needs, pin every action to one exact version, and check that a stranger’s pull request can’t reach the secrets or the websites.
 - [x] **Feature 3: Check the downloaded models**
 
   Compare each pose model with a saved fingerprint, so a swapped file stops the build instead of going online. This comes early, with Epic 3.
