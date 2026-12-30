@@ -22,6 +22,8 @@ import { frameIndexAt, frameTime } from './engine/recording'
 import type { Skeleton } from './engine/types'
 import { errorMessage } from './errorMessage'
 import type { ModelVariant } from './pose/messages'
+import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
+import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
 import { drawSkeleton } from './ui/drawSkeleton'
 import { TimingPanel } from './ui/TimingPanel'
@@ -70,14 +72,17 @@ function describe(skeleton: Skeleton | null): string {
 }
 
 export default function App() {
-  // The canvas on the page, and the switch that cancels a running analysis.
+  // The file field and the canvas on the page, and the switch that cancels a running analysis.
+  const fileRef = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const abortRef = useRef<AbortController | null>(null)
 
-  // What you chose.
+  // What you chose. A refresh brings it back, until you close the tab.
   const [clip, setClip] = useState<{ file: File; url: string } | null>(null)
-  const [variant, setVariant] = useState<ModelVariant>('full')
-  const [fps, setFps] = useState(30)
+  const [variant, setVariant] = useState(() => keptSetting('model', MODELS, 'full'))
+  const [fps, setFps] = useState(() => keptSetting('fps', FRAME_RATES, 30))
+  // Whether it's still looking for the video from before a refresh.
+  const [restoring, setRestoring] = useState(true)
 
   // What the app knows so far. `video` is the player on the page and its file, once loaded.
   const [video, setVideo] = useState<{ player: HTMLVideoElement; file: File } | null>(null)
@@ -88,6 +93,26 @@ export default function App() {
   const busy = status.step === 'loading' || status.step === 'running'
   const analysis = status.step === 'done' ? status.analysis : null
   const recording = analysis?.recording
+
+  // After a refresh, bring back the video that was chosen before it.
+  useEffect(() => {
+    async function restore() {
+      const file = await keptVideo()
+      if (file) {
+        // The file field only takes a list of files, and this is how to make one.
+        const list = new DataTransfer()
+        list.items.add(file)
+        fileRef.current!.files = list.files
+        setClip({ file, url: URL.createObjectURL(file) })
+      }
+      setRestoring(false)
+    }
+    void restore()
+  }, [])
+
+  // Remember the settings for the next refresh.
+  useEffect(() => keepSetting('model', variant), [variant])
+  useEffect(() => keepSetting('fps', fps), [fps])
 
   // Release the previous video file when a new one is chosen.
   useEffect(() => {
@@ -109,14 +134,27 @@ export default function App() {
     setFrameIndex(null)
   }
 
-  /** A clip was chosen: show it, and forget everything about the previous one. */
+  /** Shows another clip, or none, and forgets everything about the previous one. */
+  function changeClip(file: File | null) {
+    clearFrame()
+    setClip(file && { file, url: URL.createObjectURL(file) })
+    setVideo(null)
+    setStatus({ step: 'idle' })
+  }
+
+  /** A clip was chosen: show it, and keep it for a refresh. */
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    clearFrame()
-    setClip({ file, url: URL.createObjectURL(file) })
-    setVideo(null)
-    setStatus({ step: 'idle' })
+    changeClip(file)
+    void keepVideo(file)
+  }
+
+  /** The Remove button: back to an empty page. */
+  function handleRemove() {
+    fileRef.current!.value = ''
+    changeClip(null)
+    void forgetVideo()
   }
 
   /** The browser has opened the video and knows its size. */
@@ -178,15 +216,25 @@ export default function App() {
           </Typography>
         </Box>
 
-        <TextField
-          type="file"
-          fullWidth
-          label="Video"
-          disabled={busy}
-          onChange={handleFile}
-          // A file field always shows some text, so keep its label above that.
-          slotProps={{ htmlInput: { accept: 'video/*' }, inputLabel: { shrink: true } }}
-        />
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <TextField
+            type="file"
+            fullWidth
+            label="Video"
+            disabled={busy || restoring}
+            onChange={handleFile}
+            // A file field always shows some text, so keep its label above that.
+            slotProps={{
+              htmlInput: { accept: 'video/*', ref: fileRef },
+              inputLabel: { shrink: true },
+            }}
+          />
+          {clip && (
+            <Button color="error" disabled={busy} onClick={handleRemove}>
+              Remove
+            </Button>
+          )}
+        </Stack>
 
         {/* The settings: below each other on a phone, side by side on a laptop. */}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

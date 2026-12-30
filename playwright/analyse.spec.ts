@@ -82,6 +82,57 @@ test('also finds every frame in a browser that cannot decode videos itself', asy
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
 })
 
+test('keeps your choices after a refresh, until the tab closes', async ({ page, context }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await expect(analyseButton(page)).toBeEnabled()
+  // Changing a setting leaves the video alone.
+  await page.getByLabel('Model').selectOption('lite')
+  await page.getByLabel('Frames per second').selectOption('60')
+  await expect(analyseButton(page)).toBeEnabled()
+
+  await page.reload()
+  await expect(analyseButton(page)).toBeEnabled()
+  await expect(page.getByLabel('Video')).toHaveValue(/drawn-squat-3s\.mp4$/)
+  await expect(page.getByLabel('Model')).toHaveValue('lite')
+  await expect(page.getByLabel('Frames per second')).toHaveValue('60')
+
+  // Another tab starts empty.
+  const other = await context.newPage()
+  await other.goto('/')
+  await expect(other.getByLabel('Video')).toBeEnabled()
+  await expect(other.getByLabel('Video')).toHaveValue('')
+  await expect(other.getByLabel('Model')).toHaveValue('full')
+})
+
+test('removes the video', async ({ page }) => {
+  await page.goto('/')
+  const remove = page.getByRole('button', { name: 'Remove' })
+  await expect(remove).toBeHidden()
+
+  /** An empty page, ready for another video. */
+  async function expectEmpty() {
+    await expect(page.getByLabel('Video')).toBeEnabled()
+    await expect(page.getByLabel('Video')).toHaveValue('')
+    await expect(page.locator('video')).toBeHidden()
+    await expect(analyseButton(page)).toBeDisabled()
+  }
+
+  /** Chooses the clip and takes it away again. */
+  async function chooseAndRemove() {
+    await page.getByLabel('Video').setInputFiles(SQUAT)
+    await expect(analyseButton(page)).toBeEnabled()
+    await remove.click()
+    await expectEmpty()
+  }
+  await chooseAndRemove()
+  // A refresh doesn't bring it back.
+  await page.reload()
+  await expectEmpty()
+  // The same clip can be chosen again. Chrome also forgets which code ran before a refresh.
+  await chooseAndRemove()
+})
+
 test('says what it cannot see', async ({ page }) => {
   await startAnalysis(page, UPPER_BODY, 'lite')
   await waitForResult(page)
