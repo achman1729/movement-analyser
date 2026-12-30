@@ -16,7 +16,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:playwright": "playwright test --config playwright"
+    "test:playwright": "playwright test --config playwright",
+    "logs:start": "docker compose --file opensearch/compose.yaml up --detach --wait",
+    "logs:load": "node scripts/load-logs.mjs",
+    "logs:stop": "docker compose --file opensearch/compose.yaml stop"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

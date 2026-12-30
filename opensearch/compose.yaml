@@ -1,0 +1,37 @@
+# Purpose: Runs OpenSearch on your own computer, to search the app's logs.
+# How it works: `pnpm logs:start` starts two programs in Docker: OpenSearch, which stores the logs,
+# and OpenSearch Dashboards, the website to look at them. "127.0.0.1" means that only this computer
+# can open them, so they need no password. Never change that to an address others can reach.
+name: movement-analyser-logs
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:3.10.0
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      # Half a gigabyte of memory is plenty for one person's logs.
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ['127.0.0.1:9200:9200']
+    volumes: ['logs:/usr/share/opensearch/data']
+    healthcheck:
+      test: ['CMD', 'curl', '-sf', 'http://localhost:9200/_cluster/health']
+      interval: 5s
+      retries: 30
+
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.10.0
+    environment:
+      OPENSEARCH_HOSTS: '["http://opensearch:9200"]'
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: 'true'
+    ports: ['127.0.0.1:5601:5601']
+    depends_on:
+      opensearch: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'curl', '-sf', 'http://localhost:5601/api/status']
+      interval: 5s
+      retries: 30
+
+volumes:
+  logs:
