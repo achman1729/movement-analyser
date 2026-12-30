@@ -7,7 +7,8 @@ import type { Analysis } from '../video/analyseVideo'
 
 export function TimingPanel({ analysis }: Readonly<{ analysis: Analysis }>) {
   const { frames, fps } = analysis.recording
-  const { delegate, modelMs, readMs, readMethod, totalSeconds, repeats } = analysis.timing
+  const { delegate, modelMs, readMs, readMethod, totalSeconds, repeats, interruptions } =
+    analysis.timing
   const found = frames.filter((skeleton) => skeleton !== null).length
 
   // The player is several times slower, so this tells you why a video took long.
@@ -21,6 +22,7 @@ export function TimingPanel({ analysis }: Readonly<{ analysis: Analysis }>) {
     ['Reading the video', `${readMs.toFixed(0)} ms per frame, ${how}`],
     ['Total', `${totalSeconds.toFixed(1)} s for ${(frames.length / fps).toFixed(1)} s of video`],
   ]
+  if (interruptions > 0) rows.push(['Interrupted', `${interruptions}×, then carried on`])
 
   return (
     <Paper component="section" variant="outlined" sx={{ p: 2 }}>

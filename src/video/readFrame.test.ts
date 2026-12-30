@@ -9,8 +9,11 @@ import { createFrameReader } from './readFrame'
 const drawImage = vi.fn()
 const canvas = { width: 0, height: 0, getContext: vi.fn() }
 
-/** A video that jumps to any time at once. It only announces new pictures when `announces` is on. */
-function fakeVideo(videoWidth: number, videoHeight: number, announces = true) {
+/**
+ * A video that jumps to any time at once, and then sends this event. It only announces new pictures
+ * when `announces` is on.
+ */
+function fakeVideo(videoWidth: number, videoHeight: number, announces = true, event = 'seeked') {
   const video = Object.assign(new EventTarget(), {
     videoWidth,
     videoHeight,
@@ -19,7 +22,7 @@ function fakeVideo(videoWidth: number, videoHeight: number, announces = true) {
     },
   })
   Object.defineProperty(video, 'currentTime', {
-    set: () => queueMicrotask(() => video.dispatchEvent(new Event('seeked'))),
+    set: () => queueMicrotask(() => video.dispatchEvent(new Event(event))),
   })
   return video as unknown as HTMLVideoElement
 }
@@ -59,6 +62,16 @@ describe('createFrameReader', () => {
       waits.push(Date.now() - started)
     }
     expect(waits).toEqual([250, 250, 250, 30])
+  })
+
+  it('gives up when the player stops at a damaged picture', async () => {
+    const video = fakeVideo(540, 960, true, 'error')
+    await expect(createFrameReader(video)(0.5)).rejects.toThrow('This video is damaged')
+  })
+
+  it('gives up when the player had already stopped', async () => {
+    const video = Object.assign(fakeVideo(540, 960), { error: { code: 3 } })
+    await expect(createFrameReader(video)(0.5)).rejects.toThrow('This video is damaged')
   })
 
   it('says so when it gets no canvas', () => {

@@ -3,8 +3,9 @@
  * How it works: It analyses a pretend video of ten frames, with stand-ins for the pose worker and
  * the opened video. Runs with `pnpm test`, without a browser.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { analyseVideo } from './analyseVideo'
+import { keepScreenOn } from './keepScreenOn'
 import { openVideo } from './openVideo'
 
 const pose = vi.hoisted(() => ({ load: vi.fn(), detect: vi.fn(), stop: vi.fn() }))
@@ -16,9 +17,11 @@ vi.mock('../pose/poseClient', () => ({
   },
 }))
 vi.mock('./openVideo', () => ({ openVideo: vi.fn() }))
+vi.mock('./keepScreenOn', () => ({ keepScreenOn: vi.fn() }))
 
 const bitmap = {} as ImageBitmap
 const file = new File([], 'squat.mp4')
+const letScreenSleep = vi.fn()
 const source = { read: vi.fn(), method: vi.fn(), stop: vi.fn() }
 
 /** A pretend video of one second, unless told otherwise. */
@@ -36,6 +39,8 @@ const options = { variant: 'full', fps: 10, view: 'side', onFrame: vi.fn() } as 
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }))
+  vi.mocked(keepScreenOn).mockReturnValue(letScreenSleep)
   vi.mocked(openVideo).mockResolvedValue(source)
   source.read.mockImplementation((index: number) => Promise.resolve({ bitmap, start: index / 10 }))
   source.method.mockReturnValue('decoder')
@@ -46,6 +51,8 @@ beforeEach(() => {
     ms: 20,
   })
 })
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('analyseVideo', () => {
   it('collects the joints of every frame and shows the progress', async () => {
@@ -74,6 +81,7 @@ describe('analyseVideo', () => {
       modelMs: 20,
       readMethod: 'decoder',
       repeats: 0,
+      interruptions: 0,
     })
     expect(options.onFrame).toHaveBeenCalledTimes(10)
     expect(options.onFrame).toHaveBeenLastCalledWith(10, 10, skeleton)
@@ -86,6 +94,33 @@ describe('analyseVideo', () => {
     expect(video.currentTime).toBe(0)
     expect(pose.stop).toHaveBeenCalledOnce()
     expect(source.stop).toHaveBeenCalledOnce()
+    expect(keepScreenOn).toHaveBeenCalledOnce()
+    expect(letScreenSleep).toHaveBeenCalledOnce()
+  })
+
+  it('carries on from the first missing frame after an interruption', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const reply = (x: number) => ({ landmarks: [{ x, y: 0 }], back: null, ms: 20 })
+    // Three frames come through, then the worker breaks down.
+    for (const x of [0, 0.1, 0.2]) pose.detect.mockResolvedValueOnce(reply(x))
+    pose.detect
+      .mockRejectedValueOnce(new Error('graphics card gone'))
+      .mockImplementation((_bitmap: ImageBitmap, ms: number) => Promise.resolve(reply(ms / 1000)))
+    const { recording, timing } = await analyseVideo(
+      fakeVideo(),
+      file,
+      options,
+      new AbortController().signal,
+    )
+    // Every frame is there once, in order.
+    expect(recording.frames.map((skeleton) => Math.round(skeleton?.nose?.x ?? -1))).toEqual([
+      0, 10, 20, 30, 40, 50, 60, 70, 80, 90,
+    ])
+    expect(timing.interruptions).toBe(1)
+    const [all, rest] = vi.mocked(openVideo).mock.calls.map(([, , times]) => times)
+    expect(rest).toEqual(all.slice(3))
+    expect(pose.stop).toHaveBeenCalledTimes(2)
+    expect(source.stop).toHaveBeenCalledTimes(2)
   })
 
   it('adds the line of the back in a side view, and only asks for it there', async () => {
@@ -123,8 +158,8 @@ describe('analyseVideo', () => {
     const run = analyseVideo(fakeVideo(), file, options, controller.signal)
     controller.abort()
     await expect(run).rejects.toThrow('aborted')
+    await vi.waitFor(() => expect(source.stop).toHaveBeenCalledOnce())
     expect(pose.load).not.toHaveBeenCalled()
-    expect(source.stop).toHaveBeenCalledOnce()
   })
 
   it.each([{ videoWidth: 0 }, { videoHeight: 0 }, { duration: Infinity }])(
@@ -134,4 +169,15 @@ describe('analyseVideo', () => {
       await expect(run).rejects.toThrow('no size or length')
     },
   )
+
+  it('refuses a video that says it is very long, before it lists all the frames', async () => {
+    const run = analyseVideo(
+      fakeVideo({ duration: 601 }),
+      file,
+      options,
+      new AbortController().signal,
+    )
+    await expect(run).rejects.toThrow('longer than 10 minutes')
+    expect(openVideo).not.toHaveBeenCalled()
+  })
 })
