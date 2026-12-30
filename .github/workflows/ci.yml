@@ -53,7 +53,7 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
       - name: List the packages in the app (SBOM)
         run: pnpm list-packages
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
           path: sbom.cdx.json
@@ -61,7 +61,7 @@ jobs:
       - name: Scan the running app with ZAP (DAST)
         run: pnpm scan-app
       # Also when the scan found something, because that's when you need the report.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: zap-reports
