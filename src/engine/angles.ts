@@ -42,6 +42,15 @@ export const ANGLE_NAMES = ['knee', 'hip', 'thigh', 'torso', 'shin'] as const
  */
 export type AngleName = (typeof ANGLE_NAMES)[number]
 
+/** What the page calls each angle. */
+export const ANGLE_LABELS: Record<AngleName, string> = {
+  knee: 'Knee',
+  hip: 'Hip',
+  thigh: 'Thigh',
+  torso: 'Torso lean',
+  shin: 'Shin lean',
+}
+
 /** The angles of a whole set: a list per angle, with one number per frame. Null where unknown. */
 export interface SetAngles {
   side: Side
