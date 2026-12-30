@@ -14,6 +14,8 @@ vi.mock('./landmarker', () => ({ loadPoseLandmarker: vi.fn() }))
 
 const nose = { x: 0.5, y: 0.1, z: 0, visibility: 0.9 }
 const detectForVideo = vi.fn()
+/** Whether the browser has taken the graphics card away. */
+const isLost = vi.fn()
 const close = vi.fn()
 const closeResult = vi.fn()
 /** What the model gives back for a frame. */
@@ -42,6 +44,7 @@ beforeEach(async () => {
   vi.mocked(loadPoseLandmarker).mockResolvedValue({
     landmarker: { detectForVideo } as unknown as PoseLandmarker,
     delegate: 'GPU',
+    isLost: isLost.mockReturnValue(false),
   })
 })
 
@@ -104,6 +107,16 @@ describe('the pose worker', () => {
     // Without toes it can't tell which way the lifter faces.
     landmarks.length = MEDIAPIPE_INDEX.leftToe
     expect(await ask({ type: 'detect', bitmap, timestampMs: 33 })).toMatchObject({ back: null })
+  })
+
+  it('does not trust the answer once the graphics card is gone', async () => {
+    await ask({ type: 'load', variant: 'full', traceBack: false })
+    found({ landmarks: [] })
+    isLost.mockReturnValue(true)
+    expect(await ask({ type: 'detect', bitmap, timestampMs: 0 })).toEqual({
+      type: 'failed',
+      message: 'The browser took the graphics card away. Try it again.',
+    })
   })
 
   it('answers with the reason when something goes wrong', async () => {

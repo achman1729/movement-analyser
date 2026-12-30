@@ -125,6 +125,33 @@ test('also finds every frame in a browser that cannot decode videos itself', asy
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
 })
 
+test('carries on where it was when the browser takes the worker away', async ({ page }) => {
+  // Keep hold of the workers, to stop one halfway like a phone does when it needs the memory.
+  await page.addInitScript(() => {
+    const workers: Worker[] = []
+    const RealWorker = Worker
+    globalThis.Worker = class extends RealWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        workers.push(this)
+      }
+    }
+    Object.assign(globalThis, {
+      stopWorker: () => {
+        workers[0].terminate()
+        workers[0].dispatchEvent(new ErrorEvent('error', { message: 'taken away' }))
+      },
+    })
+  })
+  await startAnalysis(page, SQUAT, 'lite')
+  await expect(page.getByText(/\b[1-9]\d? of 90/)).toBeVisible({ timeout: 60_000 })
+  await page.evaluate('stopWorker()')
+  await waitForResult(page)
+  await expect(page.getByRole('row', { name: 'Interrupted' })).toContainText('1×')
+  await expect(page.getByRole('row', { name: 'Frames read' })).toContainText(`${FRAMES}`)
+  await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
+})
+
 test('keeps your choices after a refresh, until the tab closes', async ({ page, context }) => {
   await page.goto('/')
   await page.getByLabel('Video').setInputFiles(SQUAT)

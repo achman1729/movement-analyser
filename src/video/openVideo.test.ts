@@ -45,15 +45,49 @@ describe('openVideo', () => {
     video.stop()
   })
 
-  it('lets the player take over from the frame where the decoder fails', async () => {
-    decoder.next.mockResolvedValueOnce('decoded').mockRejectedValueOnce(new Error('broken'))
+  it('opens a new decoder from the frame where the browser took it away', async () => {
+    decoder.next.mockResolvedValueOnce('decoded').mockRejectedValueOnce(new Error('reclaimed'))
+    const video = await open()
+    for (const index of [0, 1, 2]) expect(await video.read(index)).toBe('decoded')
+    expect(video.method()).toBe('decoder')
+    expect(openDecoder).toHaveBeenCalledTimes(2)
+    expect(openDecoder).toHaveBeenLastCalledWith(file, [0.2, 0.3], { width: 10, height: 20 })
+    expect(decoder.stop).toHaveBeenCalledOnce()
+  })
+
+  it('stops the new decoder when cancelled while it opens', async () => {
+    decoder.next.mockResolvedValueOnce('decoded').mockRejectedValueOnce(new Error('reclaimed'))
+    const video = await open()
+    await video.read(0)
+    const late = { next: vi.fn(), stop: vi.fn() }
+    vi.mocked(openDecoder).mockImplementationOnce(() => {
+      video.stop()
+      return Promise.resolve(late)
+    })
+    await expect(video.read(1)).rejects.toThrow('reclaimed')
+    expect(late.stop).toHaveBeenCalledOnce()
+
+    // The same, when there is no new decoder to be had.
+    decoder.next.mockResolvedValueOnce('decoded').mockRejectedValueOnce(new Error('reclaimed'))
+    const other = await open()
+    await other.read(0)
+    vi.mocked(openDecoder).mockImplementationOnce(() => {
+      other.stop()
+      return Promise.resolve(null)
+    })
+    await expect(other.read(1)).rejects.toThrow('reclaimed')
+    expect(readFromPlayer).not.toHaveBeenCalled()
+  })
+
+  it('lets the player take over from the frame where the decoder fails twice', async () => {
+    decoder.next.mockResolvedValueOnce('decoded').mockRejectedValue(new Error('broken'))
     const video = await open()
     expect(await video.read(0)).toBe('decoded')
     expect(await video.read(1)).toBe('player at 0.2')
     expect(await video.read(2)).toBe('player at 0.3')
     expect(video.method()).toBe('player')
-    expect(decoder.next).toHaveBeenCalledTimes(2)
-    expect(decoder.stop).toHaveBeenCalledOnce()
+    expect(decoder.next).toHaveBeenCalledTimes(3)
+    expect(decoder.stop).toHaveBeenCalledTimes(2)
   })
 
   it('leaves the player alone once it is stopped', async () => {
