@@ -7,9 +7,6 @@
  * gives up.
  */
 
-/** After how many seconds without a sign of life the work counts as stuck. */
-const STUCK_SECONDS = 15
-
 /** Waits until the page is on the screen. Fails when cancelled. */
 function untilVisible(cancel: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -26,11 +23,12 @@ function untilVisible(cancel: AbortSignal): Promise<void> {
 
 /**
  * Runs `attempt` until it succeeds. Each attempt gets a signal that tells it to clean up, which
- * always comes at the end, and a function to call at every sign of life. The first call starts the
- * check for getting stuck. `done` says how far the work is.
+ * always comes at the end, and a function to call at every sign of life. That call says how many
+ * seconds the next sign may take, before the work counts as stuck. Until the first call, it may take
+ * forever. `done` says how far the work is.
  */
 export async function carryOn<Result>(
-  attempt: (signal: AbortSignal, alive: () => void) => Promise<Result>,
+  attempt: (signal: AbortSignal, alive: (patience: number) => void) => Promise<Result>,
   done: () => number,
   cancel: AbortSignal,
 ): Promise<Result> {
@@ -51,9 +49,9 @@ export async function carryOn<Result>(
 
     // Counts seconds instead of looking at the clock: a paused page doesn't count, so the time it
     // was paused isn't mistaken for being stuck.
-    let quietSeconds: number | null = null
+    let secondsLeft = Infinity
     const timer = setInterval(() => {
-      if (quietSeconds !== null && ++quietSeconds >= STUCK_SECONDS) {
+      if (--secondsLeft <= 0) {
         controller.abort(new Error('The analysis got stuck. Try it again.'))
       }
     }, 1000)
@@ -62,8 +60,8 @@ export async function carryOn<Result>(
     const stopped = new Promise<never>((_resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true })
     })
-    const alive = () => {
-      quietSeconds = 0
+    const alive = (patience: number) => {
+      secondsLeft = patience
     }
     try {
       return await Promise.race([attempt(signal, alive), stopped])

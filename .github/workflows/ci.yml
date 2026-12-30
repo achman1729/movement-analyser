@@ -1,7 +1,7 @@
 # Purpose: Checks the project on GitHub, for every pull request and for release.
 # How it works: The "check" job runs on a fresh computer, each time a pull request is opened or gets
 # new commits. It does the quick checks, the unit tests and the browser tests, then SonarQube scans the code. The scan
-# needs the secret SONAR_TOKEN.
+# needs the secret SONAR_TOKEN. The "safari" job runs the browser tests again, on a Mac.
 name: CI
 
 on:
@@ -63,3 +63,33 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
+
+  # The same browser tests in WebKit, the engine inside Safari. A pull request can go in without this
+  # job, because GitHub sometimes takes long to find a free Mac. Harness has no Macs, so it's only here.
+  safari:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      # Pinned to one exact commit, so nobody can change what this step runs.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm models lite full
+      - run: pnpm exec playwright install webkit
+      - run: pnpm test:safari
+      # Keep the report, also when a test fails.
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: safari-report
+          path: playwright/report
+          retention-days: 7

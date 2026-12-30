@@ -22,7 +22,9 @@ const report = new CoverageReport({
 /** Playwright's own `test`, which now also records what each test runs. */
 export const test = base.extend<{ coverage: void }>({
   coverage: [
-    async ({ page }, use) => {
+    async ({ page, browserName }, use) => {
+      // Only Chrome can tell which code ran, so in Safari's engine the tests just run.
+      if (browserName !== 'chromium') return use()
       await page.coverage.startJSCoverage({ resetOnNavigation: false })
       await use()
       await report.add(await page.coverage.stopJSCoverage())

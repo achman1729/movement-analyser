@@ -19,8 +19,8 @@ it('saves the text under the name, and cleans up a while later', async () => {
   const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:joints')
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
 
-  downloadText('squat.json', '{"joints":[]}')
-  expect(link).toMatchObject({ href: 'blob:joints', download: 'squat.json' })
+  downloadText('squat <1>.json', '{"joints":[]}')
+  expect(link).toMatchObject({ href: 'blob:joints', download: 'squat _1_.json' })
   expect(link.click).toHaveBeenCalledOnce()
   expect(await (create.mock.calls[0][0] as Blob).text()).toBe('{"joints":[]}')
 
