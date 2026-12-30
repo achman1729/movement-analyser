@@ -24,7 +24,7 @@ function filterOnce(values: number[], fps: number): number[] {
   const b1 = 2 * a0 * (1 - c * c)
   const b2 = a0 * (1 - Math.SQRT2 * c + c * c)
   // Before the start, act as if the first value had always been there.
-  let [in1, in2, out1, out2] = Array<number>(4).fill(values[0])
+  let [in1, in2, out1, out2] = new Array<number>(4).fill(values[0])
   return values.map((value) => {
     const out = a0 * (value + 2 * in1 + in2) - b1 * out1 - b2 * out2
     in2 = in1
