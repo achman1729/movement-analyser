@@ -4,7 +4,7 @@ How fast the lite, full and heavy models are on your own devices. The goal is un
 
 ## Results
 
-Each row is one analysis of the test clip at 30 frames per second, so 900 frames.
+Each row is one analysis of the first test clip at 30 frames per second, so 900 frames.
 
 | Device | Model | Runs on | Finding joints | Reading the video | Total | Frames read |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -12,16 +12,20 @@ Each row is one analysis of the test clip at 30 frames per second, so 900 frames
 | Laptop | Full | GPU | 12 ms per frame | 34 ms per frame | 31.2 s | 900 |
 | Laptop | Heavy | GPU | 24 ms per frame | 44 ms per frame | 41.2 s | 900 |
 | Phone | Lite | | | | | |
-| Phone | Full | | | | | |
+| Phone | Full | GPU | 25 ms per frame | 182 ms per frame | 165.1 s | 900 |
 | Phone | Heavy | | | | | |
 
 The laptop has an Apple M5 chip and ran Chrome 159 on mains power, on 29 December 2026. Each model ran twice, and the table shows the second run. The first was the same within 1.5 seconds, except for lite, which took 34.0 seconds as the very first run.
 
 On the laptop, reading the video takes longer than finding the joints. The two run side by side, so the total is less than both together. That’s why a smaller model saves little time there.
 
+The phone is a Samsung Galaxy S23 Ultra, measured on 30 December 2026. Its model is fast enough, but reading the video took 7 times as long as finding the joints.
+
+Part of that is the test clip’s fault. To jump to a frame, the browser starts at the last complete picture before it (a keyframe) and works its way forward. The first clip had a keyframe only every 8 seconds, so most jumps were long ones. In a test on a computer without a graphics card, the same video with a keyframe every second read 3 times as fast: 17 ms per frame instead of 57. So **the phone’s 165 seconds is not the final number**. The clip below has a keyframe every second. Measure with that one, and don’t compare its times with the table above.
+
 ## How to measure
 
-Use the same clip everywhere, so the numbers can be compared: <a href="/movement-analyser/drawn-squats-30s.mp4" download target="_self">the test clip</a>, ten squats by a drawn figure. On your phone, open this page and save the clip.
+Use the same clip everywhere, so the numbers can be compared: <a href="/movement-analyser/drawn-squats-30s-v2.mp4" download target="_self">the test clip</a>, ten squats by a drawn figure. On your phone, open this page and save the clip.
 
 1. Start the app on your laptop:
 
