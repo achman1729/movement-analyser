@@ -11,6 +11,12 @@ import { PoseClient } from '../pose/poseClient'
 import { processFrames } from './processFrames'
 import { openVideo, type ReadMethod } from './openVideo'
 
+/**
+ * The longest video it takes, in minutes. A set lasts a minute or two. But a file can claim to last
+ * for days, and the list of all those frames would freeze the page.
+ */
+const MAX_MINUTES = 10
+
 /** What the page chooses before it starts. */
 export interface AnalyseOptions {
   variant: ModelVariant
@@ -58,6 +64,9 @@ export async function analyseVideo(
   const { videoWidth: width, videoHeight: height, duration } = video
   if (!width || !height || !Number.isFinite(duration)) {
     throw new Error('This video has no size or length the browser can read. Try another clip.')
+  }
+  if (duration > MAX_MINUTES * 60) {
+    throw new Error(`This video is longer than ${MAX_MINUTES} minutes. Cut it down to one set.`)
   }
 
   // What gets collected along the way.
