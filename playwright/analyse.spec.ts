@@ -125,6 +125,12 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   const bottom = frames[BOTTOM.frame - 1]
   expect(bottom?.back?.filter((point) => point !== null).length).toBeGreaterThan(15)
   expect(bottom?.back?.at(-1)?.x).toBeLessThan(bottom?.rightHip?.x ?? 0)
+
+  // The logs know how fast it went.
+  const speed = (await savedLogs(page)).find(({ event }) => event === 'analysis finished')
+  expect(speed?.details).toMatchObject({ model: 'full', readMethod: 'decoder', frames: FRAMES })
+  expect(speed?.details?.modelAverageMs).toBeGreaterThan(0)
+  expect(speed?.details?.totalMs).toBeGreaterThan(Number(speed?.details?.loadMs))
 })
 
 test('also finds every frame in a browser that cannot decode videos itself', async ({ page }) => {

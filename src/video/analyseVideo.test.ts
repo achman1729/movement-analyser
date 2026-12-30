@@ -42,6 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }))
   vi.mocked(keepScreenOn).mockReturnValue(letScreenSleep)
+  vi.spyOn(log, 'info').mockImplementation(() => {})
   vi.mocked(openVideo).mockResolvedValue(source)
   source.read.mockImplementation((index: number) => Promise.resolve({ bitmap, start: index / 10 }))
   source.method.mockReturnValue('decoder')
@@ -84,6 +85,19 @@ describe('analyseVideo', () => {
       repeats: 0,
       interruptions: 0,
     })
+    // The logs get the speed in one entry, without the name of the video.
+    expect(log.info).toHaveBeenCalledExactlyOnceWith(
+      'analysis finished',
+      expect.objectContaining({
+        model: 'full',
+        delegate: 'GPU',
+        frames: 10,
+        framesWithPerson: 9,
+        modelAverageMs: 20,
+        modelP95Ms: 20,
+      }),
+    )
+    expect(JSON.stringify(vi.mocked(log.info).mock.calls)).not.toContain('squat')
     expect(options.onFrame).toHaveBeenCalledTimes(10)
     expect(options.onFrame).toHaveBeenLastCalledWith(10, 10, skeleton)
     expect(pose.detect.mock.calls.map(([, time]) => time)).toEqual(
@@ -150,6 +164,7 @@ describe('analyseVideo', () => {
     await vi.waitFor(() => expect(pose.load).toHaveBeenCalled())
     controller.abort()
     await expect(run).rejects.toThrow('aborted')
+    expect(log.info).not.toHaveBeenCalled()
     expect(pose.stop).toHaveBeenCalledOnce()
     expect(source.stop).toHaveBeenCalledOnce()
   })

@@ -6,6 +6,8 @@
  */
 import { frameCount, frameTime, type CameraView, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
+import { log } from '../log/log'
+import { spread } from '../log/spread'
 import { fromMediaPipe } from '../pose/mapping'
 import type { Delegate, ModelVariant } from '../pose/messages'
 import { PoseClient } from '../pose/poseClient'
@@ -55,10 +57,6 @@ export interface Analysis {
   timing: Timing
 }
 
-/** The average of a list, or 0 for an empty one. */
-const average = (values: number[]) =>
-  values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
-
 /** Finds the joints in every frame of a loaded video. Aborting the signal stops it straight away. */
 export async function analyseVideo(
   video: HTMLVideoElement,
@@ -81,6 +79,7 @@ export async function analyseVideo(
   const frames: (Skeleton | null)[] = []
   const modelTimes: number[] = []
   const readTimes: number[] = []
+  let loadMs = 0
   let repeats = 0
   let attempts = 0
 
@@ -102,7 +101,9 @@ export async function analyseVideo(
     signal.addEventListener('abort', release, { once: true })
 
     // Only a side view shows the edge of the back.
+    const loadStarted = performance.now()
     const delegate = await pose.load(variant, view === 'side')
+    loadMs += performance.now() - loadStarted
     // Loading can take long on a slow connection. From here on, frames should keep coming.
     alive()
     /** When the previous frame started, to notice when the same one is read twice. */
@@ -142,6 +143,31 @@ export async function analyseVideo(
   const letScreenSleep = keepScreenOn()
   try {
     const { delegate, readMethod } = await carryOn(analyseRest, () => frames.length, signal)
+    const totalMs = performance.now() - started
+    const model = spread(modelTimes)
+    const read = spread(readTimes)
+    // One entry for the whole video: an entry per frame would slow the analysis down.
+    log.info('analysis finished', {
+      model: variant,
+      delegate,
+      readMethod,
+      view,
+      fps,
+      width,
+      height,
+      frames: total,
+      framesWithPerson: frames.filter((skeleton) => skeleton !== null).length,
+      repeats,
+      interruptions: attempts - 1,
+      loadMs: Math.round(loadMs),
+      totalMs: Math.round(totalMs),
+      modelAverageMs: model.average,
+      modelP95Ms: model.p95,
+      modelLongestMs: model.longest,
+      readAverageMs: read.average,
+      readP95Ms: read.p95,
+      readLongestMs: read.longest,
+    })
     return {
       recording: {
         clip: file.name,
@@ -154,10 +180,10 @@ export async function analyseVideo(
       },
       timing: {
         delegate,
-        modelMs: average(modelTimes),
-        readMs: average(readTimes),
+        modelMs: model.average,
+        readMs: read.average,
         readMethod,
-        totalSeconds: (performance.now() - started) / 1000,
+        totalSeconds: totalMs / 1000,
         repeats,
         interruptions: attempts - 1,
       },

@@ -16,12 +16,13 @@ afterEach(() => {
 })
 
 /** A page that has just started. */
-const newPage = () =>
+const newPage = (openings: object[] = []) =>
   Object.assign(new EventTarget(), {
     navigator: { userAgent: 'Test browser', hardwareConcurrency: 8 },
     innerWidth: 400,
     innerHeight: 800,
     isSecureContext: true,
+    performance: { getEntriesByType: () => openings },
   }) as unknown as Window
 
 it('logs which browser and build opened the page, and clears old entries', () => {
@@ -39,6 +40,16 @@ it('logs which browser and build opened the page, and clears old entries', () =>
       securePage: true,
       decoder: false,
     }),
+  )
+})
+
+it('logs how long the page took to open, if the browser knows', () => {
+  const page = newPage([{ responseStart: 40.4, loadEventStart: 310.7 }])
+  startLogging(page)
+  page.dispatchEvent(new Event('load'))
+  expect(log.info).toHaveBeenCalledWith(
+    'page opened',
+    expect.objectContaining({ firstByteMs: 40, openedMs: 311 }),
   )
 })
 
