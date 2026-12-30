@@ -44,6 +44,24 @@ const jumpTo = (page: Page, time: number) =>
     video.currentTime = to
   }, time)
 
+/** Plays for a second, then pauses. Notes each frame number on the page, and where the video stopped. */
+const replay = (page: Page) =>
+  page.locator('video').evaluate(async (video: HTMLVideoElement) => {
+    const shown: number[] = []
+    const watcher = new MutationObserver(() => {
+      const frame = Number(/Frame (\d+) of/.exec(document.body.innerText)?.[1])
+      if (frame !== shown.at(-1)) shown.push(frame)
+    })
+    watcher.observe(document.body, { subtree: true, characterData: true, childList: true })
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    await video.play()
+    await wait(1000)
+    video.pause()
+    await wait(300)
+    watcher.disconnect()
+    return { shown, time: video.currentTime }
+  })
+
 /** An empty canvas holds only zeros, so any other number means something was drawn. */
 const isDrawn = (page: Page) =>
   page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
@@ -51,7 +69,7 @@ const isDrawn = (page: Page) =>
     return pixels?.data.some((value) => value > 0)
   })
 
-test('analyses a clip, shows the joints wherever it stops and saves them', async ({ page }) => {
+test('analyses a clip, replays it with the skeleton and saves the joints', async ({ page }) => {
   await startAnalysis(page, SQUAT, 'full')
   await waitForResult(page)
   // The fast way: the browser unpacks the video itself.
@@ -67,12 +85,15 @@ test('analyses a clip, shows the joints wherever it stops and saves them', async
   const knee = Number(/knee (\d+)°/.exec(angles ?? '')?.[1])
   expect(Math.abs(knee - BOTTOM.knee)).toBeLessThan(5)
 
-  // While the video plays, the drawing goes away. It comes back on pause.
-  await page.locator('video').evaluate((video: HTMLVideoElement) => video.play())
-  await expect(page.getByText('Near side')).toBeHidden()
-  expect(await isDrawn(page), 'skeleton while playing').toBe(false)
-  await page.locator('video').evaluate((video: HTMLVideoElement) => video.pause())
-  await expect(page.getByText('Near side')).toBeVisible()
+  // The skeleton follows the replay: frame after frame while it plays, and the right one on pause.
+  await jumpTo(page, 0)
+  await expect(page.getByText(`Frame 1 of ${FRAMES}`)).toBeVisible()
+  const { shown, time } = await replay(page)
+  expect(shown.length, 'frames shown while playing').toBeGreaterThan(5)
+  expect(shown, 'frames in order').toEqual(shown.toSorted((a, b) => a - b))
+  expect(await isDrawn(page), 'skeleton after playing').toBe(true)
+  // The browser can stop between two pictures, so allow one frame of difference.
+  expect(Math.abs(shown[shown.length - 1] - (time * 30 + 1))).toBeLessThan(2)
 
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')
