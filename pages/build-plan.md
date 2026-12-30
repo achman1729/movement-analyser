@@ -278,7 +278,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 4: Compare the model speeds**
 
   Note ms per frame for each model on your phone and laptop, on the page [Model speeds](./model-speeds.md).
-- [ ] **Feature 5: Cover everything with tests**
+- [x] **Feature 5: Cover everything with tests**
 
   Unit tests cover all plain code and Playwright covers the page in Chrome. The checks on GitHub fail below 100%.
 
@@ -296,10 +296,10 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 ### Epic 6: Test in real browsers
 
-- [ ] **Feature 1: Test the app with Playwright**
+- [x] **Feature 1: Test the app with Playwright**
 
   Run the whole app in Chrome on a 3-second clip. This comes early, with Feature 5 of Epic 4.
-- [ ] **Feature 2: Run the browser tests on GitHub**
+- [x] **Feature 2: Run the browser tests on GitHub**
 
   Make them pass on every push. They use a drawn test clip, so the repository can stay public. This comes early too, with Feature 5 of Epic 4.
 - [ ] **Feature 3: Check the app in Safari**
