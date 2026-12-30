@@ -13,7 +13,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   // Folders full of generated files.
-  globalIgnores(['dist', 'playwright/report', 'playwright/results']),
+  globalIgnores(['dist', 'zap-reports', 'playwright/report', 'playwright/results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

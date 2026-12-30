@@ -36,3 +36,7 @@ playwright/squat-3s.mp4
 # Reports from the browser tests
 playwright/report
 playwright/results
+
+# What the scan of the running app found, and the list of packages
+zap-reports
+sbom.cdx.json

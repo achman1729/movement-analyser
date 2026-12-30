@@ -75,3 +75,19 @@ pipeline:
               npx --yes snyk@1.1310.0 test --severity-threshold=high --fail-on=upgradable || failed=1
               npx --yes snyk@1.1310.0 code test --severity-threshold=high || failed=1
               exit $failed
+        # The list isn't kept here. Download it from the "check" job on GitHub.
+        - name: List the packages in the app (SBOM)
+          id: list_packages
+          run:
+            container: node:22
+            shell: bash
+            script: |-
+              set -e
+              npm install --global pnpm@12
+              pnpm list-packages
+        # This one runs on the machine itself, not in a container, because it starts two of its own.
+        - name: Scan the running app with ZAP (DAST)
+          id: scan_running_app
+          run:
+            shell: bash
+            script: scripts/scan-running-app.sh
