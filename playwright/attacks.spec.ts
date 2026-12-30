@@ -59,10 +59,14 @@ test('refuses a video that claims to last for days', async ({ page }) => {
   await expectStillWorks(page)
 })
 
-test('gives up on a video with damaged pictures', async ({ page }) => {
+test('does not wait forever for damaged pictures', async ({ page, browserName }) => {
   await chooseFile(page, damaged())
   await analyseButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('This video is damaged', { timeout: 60_000 })
+  const problem = page.getByRole('alert')
+  const result = page.getByRole('heading', { name: 'Timing' })
+  await expect(problem.or(result)).toBeVisible({ timeout: 60_000 })
+  // Safari shows damaged pictures as well as it can. Chrome gives up on them.
+  if (browserName === 'chromium') await expect(problem).toContainText('This video is damaged')
   await expectStillWorks(page)
 })
 

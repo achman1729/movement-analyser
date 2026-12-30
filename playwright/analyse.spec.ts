@@ -152,7 +152,11 @@ test('carries on where it was when the browser takes the worker away', async ({ 
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
 })
 
-test('keeps your choices after a refresh, until the tab closes', async ({ page, context }) => {
+test('keeps your choices after a refresh, until the tab closes', async ({
+  page,
+  context,
+  browserName,
+}) => {
   await page.goto('/')
   await page.getByLabel('Video').setInputFiles(SQUAT)
   await expect(analyseButton(page)).toBeEnabled()
@@ -163,8 +167,15 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   await expect(analyseButton(page)).toBeEnabled()
 
   await page.reload()
-  await expect(analyseButton(page)).toBeEnabled()
-  await expect(page.getByLabel('Video')).toHaveValue(/drawn-squat-3s\.mp4$/)
+  await expect(page.getByLabel('Video')).toBeEnabled()
+  // Playwright runs WebKit like Safari's private windows, which can't store files. There the app
+  // only loses the video.
+  if (browserName === 'webkit') {
+    await expect(page.getByLabel('Video')).toHaveValue('')
+  } else {
+    await expect(analyseButton(page)).toBeEnabled()
+    await expect(page.getByLabel('Video')).toHaveValue(/drawn-squat-3s\.mp4$/)
+  }
   await expect(page.getByLabel('Model')).toHaveValue('lite')
   await expect(page.getByLabel('Frames per second')).toHaveValue('60')
   await expect(page.getByLabel('Camera view')).toHaveValue('front')

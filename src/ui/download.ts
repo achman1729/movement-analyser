@@ -10,7 +10,8 @@ export function downloadText(fileName: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = fileName
+  // Some systems don't allow these signs in a name, and not every browser takes them out.
+  link.download = fileName.replace(/[<>:"/\\|?*]/g, '_')
   link.click()
   // Some browsers start the download a moment after the click, so keep the address alive for them.
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
