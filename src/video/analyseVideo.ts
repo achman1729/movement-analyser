@@ -3,7 +3,7 @@
  * How it works: It starts a pose worker, reads each frame, finds the joints and collects them in a
  * Recording, timing each part on the way. The worker always stops at the end, even after an error or Cancel.
  */
-import { frameCount, frameTime, type Recording } from '../engine/recording'
+import { frameCount, frameTime, type CameraView, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
 import { fromMediaPipe } from '../pose/mapping'
 import type { Delegate, ModelVariant } from '../pose/messages'
@@ -16,6 +16,8 @@ export interface AnalyseOptions {
   variant: ModelVariant
   /** How many frames to read from each second of video. */
   fps: number
+  /** Which side of the lifter the camera filmed. */
+  view: CameraView
   /** Called after every frame, to move the progress bar and draw the latest skeleton. */
   onFrame: (done: number, total: number, skeleton: Skeleton | null) => void
 }
@@ -49,8 +51,8 @@ const average = (values: number[]) =>
 /** Finds the joints in every frame of a loaded video, and of the file it plays. Aborting the signal stops it straight away. */
 export async function analyseVideo(
   video: HTMLVideoElement,
-  file: Blob,
-  { variant, fps, onFrame }: AnalyseOptions,
+  file: File,
+  { variant, fps, view, onFrame }: AnalyseOptions,
   signal: AbortSignal,
 ): Promise<Analysis> {
   const { videoWidth: width, videoHeight: height, duration } = video
@@ -110,7 +112,15 @@ export async function analyseVideo(
     // Whichever comes first: the finished analysis, or Cancel.
     const delegate = await Promise.race([run(), cancelled])
     return {
-      recording: { fps, frames },
+      recording: {
+        clip: file.name,
+        view,
+        model: `mediapipe-${variant}`,
+        fps,
+        width,
+        height,
+        frames,
+      },
       timing: {
         delegate,
         modelMs: average(modelTimes),

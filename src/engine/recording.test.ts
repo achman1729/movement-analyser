@@ -1,10 +1,17 @@
 /**
  * Purpose: Unit tests for recording.ts.
- * How it works: It checks the frame timing over a whole set. Runs with `pnpm test`, without a
- * browser.
+ * How it works: It checks the frame timing over a whole set, then saves a small recording and reads
+ * it back. Runs with `pnpm test`, without a browser.
  */
 import { describe, expect, it } from 'vitest'
-import { frameCount, frameIndexAt, frameTime } from './recording'
+import {
+  frameCount,
+  frameIndexAt,
+  frameTime,
+  recordingFromJson,
+  recordingToJson,
+  type Recording,
+} from './recording'
 
 describe('frame timing', () => {
   it('reads every frame of a 30-second set', () => {
@@ -44,5 +51,42 @@ describe('frame timing', () => {
   it('stays inside the recording at the very start and end', () => {
     expect(frameIndexAt(-0.1, 30, 900)).toBe(0)
     expect(frameIndexAt(30, 30, 900)).toBe(899)
+  })
+})
+
+describe('recording files', () => {
+  const recording: Recording = {
+    clip: 'squat-01.mov',
+    view: 'side',
+    model: 'mediapipe-full',
+    fps: 30,
+    width: 1080,
+    height: 1920,
+    frames: [
+      {
+        leftHip: { x: 512.34, y: 900.06, visibility: 0.98765 },
+        leftKnee: { x: 600, y: 1200, visibility: 1 },
+      },
+      null,
+    ],
+  }
+
+  it('come back the same after saving, rounded to a tenth of a pixel', () => {
+    expect(recordingFromJson(recordingToJson(recording))).toEqual({
+      ...recording,
+      frames: [
+        {
+          leftHip: { x: 512.3, y: 900.1, visibility: 0.988 },
+          leftKnee: { x: 600, y: 1200, visibility: 1 },
+        },
+        null,
+      ],
+    })
+  })
+
+  it('refuse other JSON files', () => {
+    expect(() => recordingFromJson('{"hello":"world"}')).toThrow(
+      'not a movement analyser recording',
+    )
   })
 })

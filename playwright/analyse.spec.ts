@@ -5,8 +5,10 @@
  * figure, not a real person, so they can safely be in a public project.
  * Runs with `pnpm test:playwright`.
  */
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
+import { recordingFromJson } from '../src/engine/recording'
 import { test } from './coverage'
 
 /** One squat: 3 seconds at 30 frames per second, with the bottom at 1.5 seconds. */
@@ -49,7 +51,7 @@ const isDrawn = (page: Page) =>
     return pixels?.data.some((value) => value > 0)
   })
 
-test('analyses a clip and shows the joints wherever it stops', async ({ page }) => {
+test('analyses a clip, shows the joints wherever it stops and saves them', async ({ page }) => {
   await startAnalysis(page, SQUAT, 'full')
   await waitForResult(page)
   // The fast way: the browser unpacks the video itself.
@@ -71,6 +73,22 @@ test('analyses a clip and shows the joints wherever it stops', async ({ page }) 
   expect(await isDrawn(page), 'skeleton while playing').toBe(false)
   await page.locator('video').evaluate((video: HTMLVideoElement) => video.pause())
   await expect(page.getByText('Near side')).toBeVisible()
+
+  // Save the joints and open the file the way the app would.
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save joints as JSON' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('drawn-squat-3s.json')
+  const { frames, ...details } = recordingFromJson(await readFile(await file.path(), 'utf8'))
+  expect(details).toEqual({
+    clip: 'drawn-squat-3s.mp4',
+    view: 'side',
+    model: 'mediapipe-full',
+    fps: 30,
+    width: 540,
+    height: 960,
+  })
+  expect(frames).toHaveLength(FRAMES)
 })
 
 test('also finds every frame in a browser that cannot decode videos itself', async ({ page }) => {
@@ -89,6 +107,7 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   // Changing a setting leaves the video alone.
   await page.getByLabel('Model').selectOption('lite')
   await page.getByLabel('Frames per second').selectOption('60')
+  await page.getByLabel('Camera view').selectOption('front')
   await expect(analyseButton(page)).toBeEnabled()
 
   await page.reload()
@@ -96,6 +115,7 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   await expect(page.getByLabel('Video')).toHaveValue(/drawn-squat-3s\.mp4$/)
   await expect(page.getByLabel('Model')).toHaveValue('lite')
   await expect(page.getByLabel('Frames per second')).toHaveValue('60')
+  await expect(page.getByLabel('Camera view')).toHaveValue('front')
 
   // Another tab starts empty.
   const other = await context.newPage()
