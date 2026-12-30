@@ -57,6 +57,14 @@ describe('drawSkeleton', () => {
     expect(dots).toEqual(['10,20 #22c55e', '30,40 #ef4444'])
   })
 
+  it('draws the line of the back, with a gap where a point is missing', () => {
+    const { lines, dots } = drawn({
+      back: [{ x: 1, y: 1 }, { x: 1, y: 2 }, null, { x: 1, y: 4 }, { x: 1, y: 5 }],
+    })
+    expect(lines).toEqual(['1,1 to 1,2', '1,4 to 1,5'])
+    expect(dots).toEqual([])
+  })
+
   it('skips a joint that is missing', () => {
     const { lines, dots } = drawn({ leftHip: undefined, leftKnee: joint(30, 40) })
     expect(lines).toEqual([])

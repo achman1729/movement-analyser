@@ -12,7 +12,7 @@ export type Delegate = 'GPU' | 'CPU'
 
 /** What the page sends to the pose worker. */
 export type PoseRequest =
-  | { type: 'load'; variant: ModelVariant }
+  | { type: 'load'; variant: ModelVariant; traceBack: boolean }
   | { type: 'detect'; bitmap: ImageBitmap; timestampMs: number }
 
 /** What the worker sends back: exactly one reply per request. */
@@ -22,6 +22,8 @@ export type PoseReply =
       type: 'detected'
       /** MediaPipe's 33 points, or null when it found nobody. */
       landmarks: NormalizedPoint[] | null
+      /** The edge of the back, on the same 0–1 scale. Null if it wasn't found or asked for. */
+      back: (NormalizedPoint | null)[] | null
       /** How long it took, in milliseconds. */
       ms: number
     }

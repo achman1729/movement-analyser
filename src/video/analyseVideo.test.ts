@@ -40,13 +40,17 @@ beforeEach(() => {
   source.read.mockImplementation((index: number) => Promise.resolve({ bitmap, start: index / 10 }))
   source.method.mockReturnValue('decoder')
   pose.load.mockResolvedValue('GPU')
-  pose.detect.mockResolvedValue({ landmarks: [{ x: 0.5, y: 0.5, visibility: 1 }], ms: 20 })
+  pose.detect.mockResolvedValue({
+    landmarks: [{ x: 0.5, y: 0.5, visibility: 1 }],
+    back: null,
+    ms: 20,
+  })
 })
 
 describe('analyseVideo', () => {
   it('collects the joints of every frame and shows the progress', async () => {
     // The first frame warms the model up, and nobody is in it.
-    pose.detect.mockResolvedValueOnce({ landmarks: null, ms: 900 })
+    pose.detect.mockResolvedValueOnce({ landmarks: null, back: null, ms: 900 })
     const video = fakeVideo()
     const { recording, timing } = await analyseVideo(
       video,
@@ -82,6 +86,16 @@ describe('analyseVideo', () => {
     expect(video.currentTime).toBe(0)
     expect(pose.stop).toHaveBeenCalledOnce()
     expect(source.stop).toHaveBeenCalledOnce()
+  })
+
+  it('adds the line of the back in a side view, and only asks for it there', async () => {
+    pose.detect.mockResolvedValue({ landmarks: [], back: [{ x: 0.2, y: 0.5 }, null], ms: 20 })
+    const { signal } = new AbortController()
+    const { recording } = await analyseVideo(fakeVideo(), file, options, signal)
+    expect(recording.frames[0]).toEqual({ back: [{ x: 20, y: 100 }, null] })
+    expect(pose.load).toHaveBeenLastCalledWith('full', true)
+    await analyseVideo(fakeVideo(), file, { ...options, view: 'front' }, signal)
+    expect(pose.load).toHaveBeenLastCalledWith('full', false)
   })
 
   it('counts pictures it read twice, but not ones the browser said nothing about', async () => {

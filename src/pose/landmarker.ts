@@ -33,10 +33,12 @@ function assertWebGl(): void {
 
 /**
  * Creates a Pose Landmarker for whole videos (VIDEO mode), on the GPU when the
- * browser allows it and on the CPU otherwise.
+ * browser allows it and on the CPU otherwise. With `bodyMask`, it also marks which pixels are the
+ * person, to trace the back with.
  */
 export async function loadPoseLandmarker(
   variant: ModelVariant,
+  bodyMask: boolean,
 ): Promise<{ landmarker: PoseLandmarker; delegate: Delegate }> {
   assertWebGl()
   const modelAssetPath = `${base}models/pose_landmarker_${variant}.task`
@@ -54,6 +56,7 @@ export async function loadPoseLandmarker(
         // Follow one person from frame to frame, instead of searching each picture from scratch.
         runningMode: 'VIDEO',
         numPoses: 1,
+        outputSegmentationMasks: bodyMask,
       },
     )
   try {
