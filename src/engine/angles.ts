@@ -1,9 +1,10 @@
 /**
- * Purpose: Turns one frame's joints into the knee and hip angles shown on the page.
+ * Purpose: Turns the joints of a set into five angles for every frame.
  * How it works: From the side, one half of the body hides the other. So the angles are measured on
- * the side the model sees best over the whole set. It expects clean joints (clean.ts), so a joint
- * that is hard to see is missing, and gives null instead of a wrong number.
+ * the side the model sees best over the whole set. The joints are cleaned first (clean.ts), so a
+ * joint that is hard to see is missing, and gives null instead of a wrong number.
  */
+import { cleanFrames } from './clean'
 import { angleDeg } from './geometry'
 import type { Joint, Skeleton } from './types'
 
@@ -28,13 +29,27 @@ export function nearSide(frames: (Skeleton | null)[]): Side {
   return score('left') >= score('right') ? 'left' : 'right'
 }
 
-/** What can be measured from the side. */
-export interface SideAngles {
-  /** Angle at the knee between hip and ankle, in degrees. About 180 when standing tall. */
-  knee: number | null
-  /** Angle at the hip between shoulder and knee, in degrees. About 180 when standing tall. */
-  hip: number | null
+/** Everything measured in a frame, in the order the page shows it. */
+export const ANGLE_NAMES = ['knee', 'hip', 'thigh', 'torso', 'shin'] as const
+
+/**
+ * One of the angles, in degrees:
+ * - knee: between hip and ankle. About 180 when standing tall.
+ * - hip: between shoulder and knee. About 180 when standing tall.
+ * - thigh: the line from hip to knee against the horizontal. 90 when standing, 0 when the hip is as
+ *   low as the knee, and below 0 when it's lower.
+ * - torso and shin: how far they lean forward from upright. Below 0 when they lean back.
+ */
+export type AngleName = (typeof ANGLE_NAMES)[number]
+
+/** The angles of a whole set: a list per angle, with one number per frame. Null where unknown. */
+export interface SetAngles {
+  side: Side
+  angles: Record<AngleName, (number | null)[]>
 }
+
+/** The direction of a line in degrees: 0 along the first distance, 90 along the second. */
+const direction = (along: number, across: number) => (Math.atan2(across, along) * 180) / Math.PI
 
 /** The angle at b, or null when any of the three joints is missing. */
 function angleAt(a?: Joint, b?: Joint, c?: Joint): number | null {
@@ -44,11 +59,41 @@ function angleAt(a?: Joint, b?: Joint, c?: Joint): number | null {
   return Number.isNaN(angle) ? null : angle
 }
 
-/** Knee and hip angles on one side of the body; null where a joint is missing. */
-export function sideAngles(skeleton: Skeleton, side: Side): SideAngles {
-  const shoulder = skeleton[`${side}Shoulder` as const]
-  const hip = skeleton[`${side}Hip` as const]
-  const knee = skeleton[`${side}Knee` as const]
-  const ankle = skeleton[`${side}Ankle` as const]
-  return { knee: angleAt(hip, knee, ankle), hip: angleAt(shoulder, hip, knee) }
+/** How far the line from the lower joint to the upper one leans forward from upright. */
+function lean(lower: Joint | undefined, upper: Joint | undefined, facing: number): number | null {
+  if (!lower || !upper || facing === 0) return null
+  return direction(lower.y - upper.y, facing * (upper.x - lower.x))
+}
+
+/** Which way the lifter looks: 1 to the right, -1 to the left, 0 if the feet are never seen. */
+function findFacing(frames: (Skeleton | null)[], side: Side): number {
+  let sum = 0
+  for (const skeleton of frames) {
+    const heel = skeleton?.[`${side}Heel` as const]
+    const toe = skeleton?.[`${side}Toe` as const]
+    // Toes point forwards.
+    if (heel && toe) sum += toe.x - heel.x
+  }
+  return Math.sign(sum)
+}
+
+/** Cleans the joints of a whole set, and measures every angle in every frame. */
+export function measureAngles(frames: (Skeleton | null)[], fps: number): SetAngles {
+  const side = nearSide(frames)
+  const clean = cleanFrames(frames, fps)
+  const facing = findFacing(clean, side)
+  const angles: SetAngles['angles'] = { knee: [], hip: [], thigh: [], torso: [], shin: [] }
+  for (const skeleton of clean) {
+    const shoulder = skeleton?.[`${side}Shoulder` as const]
+    const hip = skeleton?.[`${side}Hip` as const]
+    const knee = skeleton?.[`${side}Knee` as const]
+    const ankle = skeleton?.[`${side}Ankle` as const]
+    angles.knee.push(angleAt(hip, knee, ankle))
+    angles.hip.push(angleAt(shoulder, hip, knee))
+    // y runs down, so a hip above the knee has the smaller y.
+    angles.thigh.push(hip && knee ? direction(Math.abs(knee.x - hip.x), knee.y - hip.y) : null)
+    angles.torso.push(lean(hip, shoulder, facing))
+    angles.shin.push(lean(ankle, knee, facing))
+  }
+  return { side, angles }
 }

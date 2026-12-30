@@ -6,10 +6,8 @@
  */
 import { Paper, Typography } from '@mui/material'
 import { type RefObject, useEffect, useMemo, useState } from 'react'
-import { nearSide, sideAngles, type Side } from '../engine/angles'
-import { cleanFrames } from '../engine/clean'
+import { ANGLE_NAMES, measureAngles, type AngleName } from '../engine/angles'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
-import type { Skeleton } from '../engine/types'
 import { followVideo } from '../video/followVideo'
 import { showSkeleton } from './drawSkeleton'
 
@@ -20,16 +18,19 @@ interface FramePanelProps {
   canvasRef: RefObject<HTMLCanvasElement | null>
 }
 
-/** An angle as people read it, such as "92°". */
-function formatAngle(angle: number | null): string {
-  return angle === null ? 'not visible' : `${Math.round(angle)}°`
+/** What the page calls each angle. */
+const LABELS: Record<AngleName, string> = {
+  knee: 'knee',
+  hip: 'hip',
+  thigh: 'thigh',
+  torso: 'torso lean',
+  shin: 'shin lean',
 }
 
-/** One line about the joints. */
-function describe(skeleton: Skeleton | null, side: Side): string {
-  if (!skeleton) return 'No person found in this frame.'
-  const { knee, hip } = sideAngles(skeleton, side)
-  return `Near side: ${side} · knee ${formatAngle(knee)} · hip ${formatAngle(hip)}`
+/** One angle as people read it, such as "knee 92°". */
+function describe(name: AngleName, angle: number | null): string {
+  const value = angle === null ? 'not visible' : `${Math.round(angle)}°`
+  return `${LABELS[name]} ${value}`
 }
 
 export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanelProps>) {
@@ -37,8 +38,7 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
   // The frame on screen.
   const [index, setIndex] = useState(0)
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
-  const clean = useMemo(() => cleanFrames(frames, fps), [frames, fps])
-  const side = useMemo(() => nearSide(frames), [frames])
+  const { side, angles } = useMemo(() => measureAngles(frames, fps), [frames, fps])
 
   useEffect(
     () =>
@@ -55,7 +55,14 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
       <Typography>
         Frame {index + 1} of {frames.length} · {frameTime(index, fps).toFixed(2)} s
       </Typography>
-      <Typography>{describe(clean[index], side)}</Typography>
+      <Typography>
+        {frames[index]
+          ? [
+              `Near side: ${side}`,
+              ...ANGLE_NAMES.map((name) => describe(name, angles[name][index])),
+            ].join(' · ')
+          : 'No person found in this frame.'}
+      </Typography>
     </Paper>
   )
 }
