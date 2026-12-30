@@ -26,7 +26,7 @@ Use the same clip everywhere, so the numbers can be compared: <a href="/movement
 1. Start the app on your laptop:
 
    ```bash
-   git switch epic/analyse-whole-video && git pull
+   git fetch origin && git switch -C epic/analyse-whole-video origin/epic/analyse-whole-video
    pnpm install
    pnpm models
    pnpm build && pnpm preview
