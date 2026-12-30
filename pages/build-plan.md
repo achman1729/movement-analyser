@@ -352,9 +352,12 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 2: Label the clips**
 
   Note rep counts and depth calls for those 10 clips in the app.
-- [ ] **Feature 3: Correct the knee angle**
+- [ ] **Feature 3: Measure the knee by hand**
 
-  Measure knee angles by hand on those clips, then correct the app’s angle with them.
+  Press the hip, knee and ankle on a frame in the app: at the bottom, halfway up and standing.
+- [ ] **Feature 4: Correct the knee angle**
+
+  Work out the app’s offset on half of the measured clips, correct the angle with it, and check the result on the other half.
 
 ### Epic 9: Count and measure reps
 
