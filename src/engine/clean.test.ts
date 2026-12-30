@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import drawnSquat from '/fixtures/drawn-squat-3s.json?raw'
-import { nearSide, sideAngles } from './angles'
+import { angleDeg } from './geometry'
 import { cleanFrames } from './clean'
 import { recordingFromJson } from './recording'
 import type { Skeleton } from './types'
@@ -64,9 +64,11 @@ describe('cleanFrames', () => {
 
   it('keeps the depth and the moment of a real recording', () => {
     const { frames, fps } = recordingFromJson(drawnSquat)
-    const side = nearSide(frames)
     const lowest = (set: (Skeleton | null)[]) => {
-      const knees = set.map((skeleton) => (skeleton && sideAngles(skeleton, side).knee) ?? 180)
+      const knees = set.map((skeleton) => {
+        const { rightHip, rightKnee, rightAnkle } = skeleton!
+        return angleDeg(rightHip!, rightKnee!, rightAnkle!)
+      })
       const knee = Math.min(...knees)
       return { knee, frame: knees.indexOf(knee) }
     }
