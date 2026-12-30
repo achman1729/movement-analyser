@@ -1,0 +1,221 @@
+/**
+ * Purpose: Browser tests for the page, and for the parts that need a real browser: loading the
+ * model, reading the video and drawing the skeleton.
+ * How it works: Playwright uses the app like a person would, with two short clips. They show a drawn
+ * figure, not a real person, so they can safely be in a public project.
+ * Runs with `pnpm test:playwright`.
+ */
+import { join } from 'node:path'
+import { expect, type Page } from '@playwright/test'
+import { test } from './coverage'
+
+/** One squat: 3 seconds at 30 frames per second, with the bottom at 1.5 seconds. */
+const SQUAT = join(import.meta.dirname, 'drawn-squat-3s.mp4')
+const FRAMES = 90
+const BOTTOM = { time: 1.51, frame: 46, knee: 62 }
+
+/** Half a second without the lower legs, then half a second with nobody, at 10 frames per second. */
+const UPPER_BODY = join(import.meta.dirname, 'drawn-upper-body-1s.mp4')
+
+const analyseButton = (page: Page) => page.getByRole('button', { name: 'Analyse' })
+
+/** Opens the app, chooses a clip and the settings, and presses Analyse. */
+async function startAnalysis(page: Page, clip: string, model: string, fps = '30') {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(clip)
+  await page.getByLabel('Model').selectOption(model)
+  await page.getByLabel('Frames per second').selectOption(fps)
+  await analyseButton(page).click()
+}
+
+/** Waits for the result or an error. An error fails the next line, which prints the app's message. */
+async function waitForResult(page: Page) {
+  const problem = page.getByRole('alert')
+  const result = page.getByRole('heading', { name: 'Timing' })
+  await expect(result.or(problem)).toBeVisible({ timeout: 150_000 })
+  expect(await problem.allTextContents()).toEqual([])
+}
+
+/** Moves the video to a moment, in seconds. */
+const jumpTo = (page: Page, time: number) =>
+  page.locator('video').evaluate((video: HTMLVideoElement, to) => {
+    video.currentTime = to
+  }, time)
+
+/** An empty canvas holds only zeros, so any other number means something was drawn. */
+const isDrawn = (page: Page) =>
+  page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height)
+    return pixels?.data.some((value) => value > 0)
+  })
+
+test('analyses a clip and shows the joints wherever it stops', async ({ page }) => {
+  await startAnalysis(page, SQUAT, 'full')
+  await waitForResult(page)
+  // The fast way: the browser unpacks the video itself.
+  await expect(page.getByRole('row', { name: 'Reading the video' })).toContainText('in one go')
+  await expect(page.getByRole('row', { name: 'Frames read' })).toContainText(`${FRAMES}`)
+  await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
+
+  // Jump to the bottom of the squat.
+  await jumpTo(page, BOTTOM.time)
+  await expect(page.getByText(`Frame ${BOTTOM.frame} of ${FRAMES}`)).toBeVisible()
+  expect(await isDrawn(page), 'skeleton drawn over the video').toBe(true)
+  const angles = await page.getByText('Near side').textContent()
+  const knee = Number(/knee (\d+)°/.exec(angles ?? '')?.[1])
+  expect(Math.abs(knee - BOTTOM.knee)).toBeLessThan(5)
+
+  // While the video plays, the drawing goes away. It comes back on pause.
+  await page.locator('video').evaluate((video: HTMLVideoElement) => video.play())
+  await expect(page.getByText('Near side')).toBeHidden()
+  expect(await isDrawn(page), 'skeleton while playing').toBe(false)
+  await page.locator('video').evaluate((video: HTMLVideoElement) => video.pause())
+  await expect(page.getByText('Near side')).toBeVisible()
+})
+
+test('also finds every frame in a browser that cannot decode videos itself', async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(globalThis, 'VideoDecoder'))
+  await startAnalysis(page, SQUAT, 'lite')
+  await waitForResult(page)
+  const reading = page.getByRole('row', { name: 'Reading the video' })
+  await expect(reading).toContainText('jumping to each')
+  await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
+})
+
+test('keeps your choices after a refresh, until the tab closes', async ({ page, context }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await expect(analyseButton(page)).toBeEnabled()
+  // Changing a setting leaves the video alone.
+  await page.getByLabel('Model').selectOption('lite')
+  await page.getByLabel('Frames per second').selectOption('60')
+  await expect(analyseButton(page)).toBeEnabled()
+
+  await page.reload()
+  await expect(analyseButton(page)).toBeEnabled()
+  await expect(page.getByLabel('Video')).toHaveValue(/drawn-squat-3s\.mp4$/)
+  await expect(page.getByLabel('Model')).toHaveValue('lite')
+  await expect(page.getByLabel('Frames per second')).toHaveValue('60')
+
+  // Another tab starts empty.
+  const other = await context.newPage()
+  await other.goto('/')
+  await expect(other.getByLabel('Video')).toBeEnabled()
+  await expect(other.getByLabel('Video')).toHaveValue('')
+  await expect(other.getByLabel('Model')).toHaveValue('full')
+})
+
+test('removes the video', async ({ page }) => {
+  await page.goto('/')
+  const remove = page.getByRole('button', { name: 'Remove' })
+  await expect(remove).toBeHidden()
+
+  /** An empty page, ready for another video. */
+  async function expectEmpty() {
+    await expect(page.getByLabel('Video')).toBeEnabled()
+    await expect(page.getByLabel('Video')).toHaveValue('')
+    await expect(page.locator('video')).toBeHidden()
+    await expect(analyseButton(page)).toBeDisabled()
+  }
+
+  /** Chooses the clip and takes it away again. */
+  async function chooseAndRemove() {
+    await page.getByLabel('Video').setInputFiles(SQUAT)
+    await expect(analyseButton(page)).toBeEnabled()
+    await remove.click()
+    await expectEmpty()
+  }
+  await chooseAndRemove()
+  // A refresh doesn't bring it back.
+  await page.reload()
+  await expectEmpty()
+  // The same clip can be chosen again. Chrome also forgets which code ran before a refresh.
+  await chooseAndRemove()
+})
+
+test('says what it cannot see', async ({ page }) => {
+  await startAnalysis(page, UPPER_BODY, 'lite')
+  await waitForResult(page)
+  await expect(page.getByText('many were read twice')).toBeVisible()
+
+  await jumpTo(page, 0.2)
+  await expect(page.getByText('knee not visible')).toBeVisible()
+  await jumpTo(page, 0.95)
+  await expect(page.getByText('No person found in this frame.')).toBeVisible()
+  expect(await isDrawn(page), 'skeleton without a person').toBe(false)
+})
+
+test('suggests 30 frames per second for a clip that has no more', async ({ page }) => {
+  await startAnalysis(page, UPPER_BODY, 'lite', '60')
+  await waitForResult(page)
+  await expect(page.getByText('Choose 30 for it next time.')).toBeVisible()
+})
+
+test('can be cancelled and started again', async ({ page }) => {
+  const progress = page.getByRole('progressbar')
+  await startAnalysis(page, SQUAT, 'lite')
+  await expect(progress).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(progress).toBeHidden()
+  await expect(page.getByRole('alert')).toBeHidden()
+
+  // A second run has to start with a fresh worker, so check that it gets going again.
+  await analyseButton(page).click()
+  await expect(progress).toBeVisible({ timeout: 60_000 })
+})
+
+test('says so when the model is missing', async ({ page }) => {
+  await page.route('**/models/*', (route) => route.fulfill({ status: 404 }))
+  await startAnalysis(page, SQUAT, 'full')
+  await expect(page.getByRole('alert')).toContainText('Run "pnpm models"')
+  await expect(analyseButton(page)).toBeEnabled()
+})
+
+test('takes another clip after one it cannot play', async ({ page }) => {
+  await page.goto('/')
+  const buffer = Buffer.from('This is not a video.')
+  const broken = { name: 'broken.mp4', mimeType: 'video/mp4', buffer }
+  await page.getByLabel('Video').setInputFiles(broken)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await expect(page.getByRole('alert')).toBeHidden()
+  await expect(analyseButton(page)).toBeEnabled()
+})
+
+test('keeps the clip when you close the file window without choosing', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await expect(analyseButton(page)).toBeEnabled()
+  await page.getByLabel('Video').setInputFiles([])
+  await expect(analyseButton(page)).toBeEnabled()
+})
+
+test.describe('says so when it cannot play a file', () => {
+  /** A tenth of a second of silence: a sound file, so there is no picture. */
+  const sound = Buffer.alloc(844)
+  sound.write('RIFF', 0)
+  sound.writeUInt32LE(836, 4)
+  sound.write('WAVEfmt ', 8)
+  sound.writeUInt32LE(16, 16)
+  sound.writeUInt16LE(1, 20)
+  sound.writeUInt16LE(1, 22)
+  sound.writeUInt32LE(8000, 24)
+  sound.writeUInt32LE(8000, 28)
+  sound.writeUInt16LE(1, 32)
+  sound.writeUInt16LE(8, 34)
+  sound.write('data', 36)
+  sound.writeUInt32LE(800, 40)
+  sound.fill(128, 44)
+
+  for (const [name, mimeType, buffer] of [
+    ['broken.mp4', 'video/mp4', Buffer.from('This is not a video.')],
+    ['sound.wav', 'audio/wav', sound],
+  ] as const) {
+    test(name, async ({ page }) => {
+      await page.goto('/')
+      await page.getByLabel('Video').setInputFiles({ name, mimeType, buffer })
+      await expect(page.getByRole('alert')).toContainText("This browser can't play this video")
+      await expect(analyseButton(page)).toBeDisabled()
+    })
+  }
+})

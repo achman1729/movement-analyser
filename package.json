@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "postinstall": "node scripts/copy-wasm.mjs",
+    "wasm": "node scripts/copy-wasm.mjs",
     "models": "node scripts/download-models.mjs",
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "pnpm wasm && vite",
+    "build": "pnpm wasm && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",
@@ -15,18 +15,21 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:playwright": "playwright test --config playwright"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mediapipe/tasks-vision": "^1.5.0",
     "@mui/material": "^9.6.0",
+    "mediabunny": "^1.66.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -36,7 +39,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "eslint-plugin-sonarjs": "^4.2.3",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
+    "monocart-coverage-reports": "^3.3.3",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",

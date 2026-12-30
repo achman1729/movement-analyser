@@ -53,4 +53,10 @@ describe('sideAngles', () => {
     expect(angles.knee).toBeNull()
     expect(angles.hip).toBeNull()
   })
+
+  it('returns null when two joints land on the same spot', () => {
+    const { knee, hip } = sideAngles({ ...squatBottom, leftAnkle: joint(400, 400) })
+    expect(knee).toBeNull()
+    expect(hip).toBeCloseTo(63.43, 1)
+  })
 })
