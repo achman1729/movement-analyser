@@ -8,6 +8,8 @@
     "models": "node scripts/download-models.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "list-packages": "pnpm sbom --prod --sbom-format cyclonedx --sbom-type application --sbom-spec-version 1.6 --out sbom.cdx.json",
+    "scan-app": "scripts/scan-running-app.sh",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint .",

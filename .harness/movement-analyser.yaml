@@ -54,6 +54,17 @@ pipeline:
                 echo "No pull request, so there is no SonarQube scan."
                 exit 0
               fi
+              # Harness merges the pull request into its own copy of the target branch. Compared with
+              # that, nothing is new, and SonarQube would skip every new problem. So put that branch
+              # back to how it is on GitHub, and stop if there still is nothing to compare.
+              git config --global --add safe.directory "$PWD"
+              git fetch origin "+refs/heads/$DRONE_TARGET_BRANCH:refs/remotes/origin/$DRONE_TARGET_BRANCH"
+              git checkout --quiet --detach
+              git branch --force --no-track "$DRONE_TARGET_BRANCH" "origin/$DRONE_TARGET_BRANCH"
+              if git diff --quiet "$DRONE_TARGET_BRANCH...HEAD"; then
+                echo "No changes to scan. The target branch is not what it should be."
+                exit 1
+              fi
               npx --yes @sonar/scan@5.1.0 \
                 -Dsonar.host.url=https://sonarcloud.io \
                 -Dsonar.pullrequest.key="$DRONE_PULL_REQUEST" \
@@ -75,3 +86,19 @@ pipeline:
               npx --yes snyk@1.1310.0 test --severity-threshold=high --fail-on=upgradable || failed=1
               npx --yes snyk@1.1310.0 code test --severity-threshold=high || failed=1
               exit $failed
+        # The list isn't kept here. Download it from the "check" job on GitHub.
+        - name: List the packages in the app (SBOM)
+          id: list_packages
+          run:
+            container: node:22
+            shell: bash
+            script: |-
+              set -e
+              npm install --global pnpm@12
+              pnpm list-packages
+        # This one runs on the machine itself, not in a container, because it starts two of its own.
+        - name: Scan the running app with ZAP (DAST)
+          id: scan_running_app
+          run:
+            shell: bash
+            script: scripts/scan-running-app.sh

@@ -1,0 +1,42 @@
+# Purpose: Tells ZAP how to look for security holes in the running app.
+# How it works: ZAP opens every page and file it can find, and reads the answers without attacking
+# anything. scripts/scan-running-app.sh runs it, and scripts/check-zap.mjs reads its report.
+env:
+  contexts:
+    - name: app
+      urls:
+        - ${APP_URL}
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  # Warnings we accept, each with its reason.
+  - type: alertFilter
+    alertFilters:
+      # Material UI writes its styles into the page while the app runs, so the browser has to allow
+      # that. Scripts written into the page stay blocked.
+      - ruleId: 10055-6
+        ruleName: 'CSP: style-src unsafe-inline'
+        newRisk: Info
+  - type: passiveScan-config
+    parameters:
+      # Only the app itself, not other addresses.
+      scanOnlyInScope: true
+      maxAlertsPerRule: 10
+  - type: spider
+    parameters:
+      maxDuration: 1
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /tmp
+      reportFile: zap-report.html
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /tmp
+      reportFile: zap-report.json

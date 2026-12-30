@@ -2,6 +2,8 @@
 # How it works: One name or pattern per line, as in .gitignore.
 dist
 coverage
+zap-reports
+sbom.cdx.json
 public/wasm
 public/models/*.task
 fixtures
