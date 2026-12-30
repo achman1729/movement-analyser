@@ -7,8 +7,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { keepLabels, keptLabels } from './keptLabels'
 
 const CLIP = new File(['a video'], 'squat.mp4')
-const LABELS = { reps: [{ time: 1.5, deep: true }] }
-const NONE = { reps: [] }
+const LABELS = { reps: [{ time: 1.5, deep: true }], knees: [] }
+const NONE = { reps: [], knees: [] }
 const kept = new Map<string, string>()
 
 beforeEach(() => {

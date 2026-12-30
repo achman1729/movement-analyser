@@ -269,6 +269,62 @@ test('labels the reps of a clip', async ({ page }) => {
   expect(Math.abs(rep.time - BOTTOM.time)).toBeLessThan(0.03)
 })
 
+test('measures the knee by hand', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await page.getByRole('button', { name: 'Label this clip' }).click()
+  await jumpTo(page, BOTTOM.time)
+  await expect(page.getByText(/^1\.5[01] s$/)).toBeVisible()
+
+  const measure = page.getByRole('button', { name: 'Measure the knee' })
+  const picture = page.getByRole('img', { name: 'Frame to measure' })
+  const knees = page.getByRole('list', { name: 'Knees' }).getByRole('listitem')
+
+  // Opening it by mistake changes nothing.
+  await measure.click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(picture).toBeHidden()
+
+  /** Presses a point of the video, given in its own 540 by 960 pixels, and drags it if asked. */
+  async function press(x: number, y: number, dx = 0, dy = 0) {
+    const box = await picture.boundingBox()
+    if (!box) throw new Error('There is no picture to measure.')
+    const scale = box.width / 540
+    await page.mouse.move(box.x + x * scale, box.y + y * scale)
+    await page.mouse.down()
+    if (dx || dy) await page.mouse.move(box.x + (x + dx) * scale, box.y + (y + dy) * scale)
+    await page.mouse.up()
+  }
+
+  // Two arms at a right angle. Then the ankle moves, pressed from a distance.
+  await measure.click()
+  await expect(page.getByRole('status')).toContainText('Press the hip')
+  await press(150, 600)
+  await press(350, 600)
+  await expect(page.getByRole('status')).toContainText('Press the bump of the ankle')
+  await press(350, 800)
+  await expect(page.getByRole('button', { name: 'Keep 90°' })).toBeVisible()
+  await press(400, 850, -200, 0)
+  await page.getByRole('button', { name: 'Keep 45°' }).click()
+  await expect(picture).toBeHidden()
+  await expect(knees).toHaveText([/Knee 1 · 1\.5[01] s45°/])
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save labels as JSON' }).click()
+  const text = await readFile(await (await download).path(), 'utf8')
+  const [{ hip, knee, ankle }] = labelsFromJson(text).knees
+  for (const [point, x, y] of [
+    [hip, 150, 600],
+    [knee, 350, 600],
+    [ankle, 150, 800],
+  ] as const) {
+    expect(Math.hypot(point.x - x, point.y - y)).toBeLessThan(2)
+  }
+
+  await page.getByRole('button', { name: 'Delete knee 1' }).click()
+  await expect(knees).toHaveCount(0)
+})
+
 test('says what it cannot see', async ({ page }) => {
   await startAnalysis(page, UPPER_BODY, 'lite')
   await waitForResult(page)
