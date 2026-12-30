@@ -304,6 +304,9 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [x] **Tech: Optimise the code**
 
   Read through the whole project, and make it faster and simpler without changing what it does. It has a `tech/` branch, because it isn’t a feature.
+- [ ] **Feature 4: Keep analysing when the screen goes off**
+
+  Keep the screen on during the analysis, and carry on from the same frame if the phone pauses the app.
 
 ### Epic 6: Test in real browsers
 
