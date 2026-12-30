@@ -5,6 +5,7 @@
  */
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { log } from '../log/log'
 import { forgetVideo, keepVideo, keptVideo } from './keptVideo'
 
 /** A video by name. The storage doesn't look inside it. */
@@ -71,7 +72,9 @@ describe('the kept video', () => {
         return request
       },
     })
+    const warn = vi.spyOn(log, 'warn').mockImplementation(() => {})
     await keepVideo(video('squat'))
     expect(await keptVideo()).toBeNull()
+    expect(warn).toHaveBeenCalledWith('video storage failed', expect.any(Error))
   })
 })
