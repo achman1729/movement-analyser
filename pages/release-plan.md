@@ -42,6 +42,7 @@ The middle number of a version is the epic’s number:
 | Epic 9: Count and measure reps | `epic/count-and-measure-reps` | `v0.9.0` |
 | Epic 10: Check squat form | `epic/check-squat-form` | `v0.10.0` |
 | Epic 11: Take it to the gym | `epic/take-it-to-gym` | `v0.11.0` |
+| Epic 12: Protect the app from hackers | `epic/protect-app-from-hackers` | `v0.12.0` |
 
 `v1.0.0` is for the finished version 1, once every target in the build plan is met.
 

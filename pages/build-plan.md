@@ -3,7 +3,7 @@
 
 ## Summary
 
-Version 1 is a personal web app that turns a side-view video of a squat set into a skeleton overlay, joint angles, a rep count and form feedback. At 20 hours a week it takes about 6 weeks, plus a buffer week.
+Version 1 is a personal web app that turns a side-view video of a squat set into a skeleton overlay, joint angles, a rep count and form feedback. At 20 hours a week it takes about 7 weeks, plus a buffer week.
 
 - **Lift:** squat only, filmed side-on.
 - **User:** just you, so no accounts, backend or app store.
@@ -63,7 +63,7 @@ A 2026 validation study of BlazePose, the model inside Pose Landmarker, found it
 
 ## Schedule
 
-Eleven epics fill six build weeks. At 20 hours each that makes 120 hours, plus a buffer week for anything that slips.
+Twelve epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
@@ -78,11 +78,12 @@ Eleven epics fill six build weeks. At 20 hours each that makes 120 hours, plus a
 | 4 | [Epic 9: Count and measure reps](#epic-9-count-and-measure-reps)<br>Rep detection, per-rep metrics, evaluation script | Reps are right on 95% of sets, depth on 90% of reps |
 | 5 | [Epic 10: Check squat form](#epic-10-check-squat-form)<br>Squat profile, six checks, flags, warnings | Fault clips get flagged, clean reps stay quiet |
 | 6 | [Epic 11: Take it to the gym](#epic-11-take-it-to-the-gym)<br>Guide screen, history, PWA, two real sessions | Film to report in under 2 minutes at the gym |
-| 7 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
+| 7 | [Epic 12: Protect the app from hackers](#epic-12-protect-the-app-from-hackers)<br>List of attacks, safe accounts, hostile files, penetration test | The penetration test has no open finding of medium risk or higher |
+| 8 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
 
-Every week has 20 hours, and week 7 is buffer.
+Every week has 20 hours, and week 8 is buffer.
 
-Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
+Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
 ## Squat form checks
 
@@ -395,6 +396,34 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 5: Confirm every target**
 
   Re-run the evaluation and check each target in this plan.
+
+### Epic 12: Protect the app from hackers
+
+A penetration test is an attack on your own app, to find the holes before someone else does. The app has no server, accounts or passwords, so there is little to break into. What needs protecting is the videos and joints on your device, the files of the website, and the GitHub and AWS accounts that can change them.
+
+No test can prove that an app is unhackable. This epic closes the holes it finds, and makes new ones hard to add.
+
+- [ ] **Feature 1: List what an attacker could try**
+
+  Write down what is worth attacking, how someone could get to it and what stops them today. The penetration test works through this list.
+- [ ] **Feature 2: Lock the accounts**
+
+  Turn on two-step sign-in for GitHub, AWS, Snyk, SonarQube and Harness. Give every GitHub job only the rights it needs, pin every action to one exact version, and check that a stranger’s pull request can’t reach the secrets or the websites.
+- [ ] **Feature 3: Check the downloaded models**
+
+  Compare each pose model with a saved fingerprint, so a swapped file stops the build instead of going online.
+- [ ] **Feature 4: Tell people how to report a hole**
+
+  Add a `SECURITY.md`, and turn on private reports on GitHub, so a hole isn’t made public before it’s fixed.
+- [ ] **Feature 5: Try hostile files**
+
+  Open broken, huge and disguised videos, and saved recordings that someone has tampered with. The app has to refuse them with a clear message, and never run anything inside them. The useful ones become tests.
+- [ ] **Feature 6: Attack the test site**
+
+  This is the penetration test. Run an active ZAP scan, which really attacks the site, unlike the passive one in Epic 3. Then work by hand through the list from Feature 1 and the parts of the [OWASP Web Security Testing Guide](https://owasp.org/projects/web-security-testing-guide) that fit an app without a server. Only attack your own test site, never flood it, and stay within [AWS’s rules for penetration tests](https://aws.amazon.com/security/penetration-testing/).
+- [ ] **Feature 7: Fix the holes and test again**
+
+  Give each finding a risk level. Fix everything of medium risk or higher, repeat the attack to prove it’s closed, and write down why any low risk stays.
 
 ### Buffer week
 
