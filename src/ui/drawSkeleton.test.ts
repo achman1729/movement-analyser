@@ -3,9 +3,9 @@
  * How it works: It draws on a pretend canvas that writes down every line and dot. Runs with
  * `pnpm test`, without a browser.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Joint, Skeleton } from '../engine/types'
-import { drawSkeleton, visibilityColor } from './drawSkeleton'
+import { drawSkeleton, showSkeleton, visibilityColor } from './drawSkeleton'
 
 const joint = (x: number, y: number, visibility = 0.9): Joint => ({ x, y, visibility })
 
@@ -46,8 +46,7 @@ describe('drawSkeleton', () => {
   it('wipes the last drawing, then draws a line and two dots', () => {
     const { lines, dots, cleared } = drawn({ leftHip: joint(10, 20), leftKnee: joint(30, 40) })
     expect(cleared).toBe(1)
-    // Each line is drawn twice: a dark edge, then the white line on top.
-    expect(lines).toEqual(['10,20 to 30,40', '10,20 to 30,40'])
+    expect(lines).toEqual(['10,20 to 30,40'])
     expect(dots).toEqual(['10,20 #22c55e', '30,40 #22c55e'])
   })
 
@@ -57,9 +56,39 @@ describe('drawSkeleton', () => {
     expect(dots).toEqual(['10,20 #22c55e', '30,40 #ef4444'])
   })
 
+  it('draws the line of the back, with a gap where a point is missing', () => {
+    const { lines, dots } = drawn({
+      back: [{ x: 1, y: 1 }, { x: 1, y: 2 }, null, { x: 1, y: 4 }, { x: 1, y: 5 }],
+    })
+    expect(lines).toEqual(['1,1 to 1,2', '1,4 to 1,5'])
+    expect(dots).toEqual([])
+  })
+
   it('skips a joint that is missing', () => {
     const { lines, dots } = drawn({ leftHip: undefined, leftKnee: joint(30, 40) })
     expect(lines).toEqual([])
     expect(dots).toEqual(['30,40 #22c55e'])
+  })
+})
+
+describe('showSkeleton', () => {
+  /** A canvas whose drawing tools are pretend ones that do nothing. */
+  function fakeCanvas() {
+    const canvas = { width: 100, height: 50 }
+    const ctx = { canvas, clearRect: vi.fn(), beginPath: vi.fn(), stroke: vi.fn() }
+    return { canvas: { ...canvas, getContext: () => ctx } as unknown as HTMLCanvasElement, ctx }
+  }
+
+  it('draws a skeleton, and only wipes the canvas without one', () => {
+    const { canvas, ctx } = fakeCanvas()
+    showSkeleton(canvas, null)
+    expect(ctx.clearRect).toHaveBeenCalledExactlyOnceWith(0, 0, 100, 50)
+    expect(ctx.stroke).not.toHaveBeenCalled()
+    showSkeleton(canvas, {})
+    expect(ctx.stroke).toHaveBeenCalled()
+  })
+
+  it('does nothing while there is no canvas', () => {
+    expect(() => showSkeleton(null, {})).not.toThrow()
   })
 })

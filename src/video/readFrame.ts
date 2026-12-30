@@ -44,8 +44,20 @@ export function createFrameReader(
 
   return async (time) => {
     // Start listening before moving the video, or a fast browser could finish first.
-    const seeked = new Promise((resolve) => {
-      video.addEventListener('seeked', resolve, { once: true })
+    const seeked = new Promise<void>((resolve, reject) => {
+      // A player that hits a damaged picture stops for good. It never gets to the next one, so
+      // without this check the app would wait forever.
+      const fail = () => reject(new Error('This video is damaged. Try another clip.'))
+      if (video.error) fail()
+      video.addEventListener('error', fail, { once: true })
+      video.addEventListener(
+        'seeked',
+        () => {
+          video.removeEventListener('error', fail)
+          resolve()
+        },
+        { once: true },
+      )
     })
     const shown = new Promise<number>((resolve) => {
       video.requestVideoFrameCallback((_now, frame) => resolve(frame.mediaTime))

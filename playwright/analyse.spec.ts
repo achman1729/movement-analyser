@@ -5,8 +5,10 @@
  * figure, not a real person, so they can safely be in a public project.
  * Runs with `pnpm test:playwright`.
  */
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
+import { recordingFromJson } from '../src/engine/recording'
 import { test } from './coverage'
 
 /** One squat: 3 seconds at 30 frames per second, with the bottom at 1.5 seconds. */
@@ -42,6 +44,24 @@ const jumpTo = (page: Page, time: number) =>
     video.currentTime = to
   }, time)
 
+/** Plays for a second, then pauses. Notes each frame number on the page, and where the video stopped. */
+const replay = (page: Page) =>
+  page.locator('video').evaluate(async (video: HTMLVideoElement) => {
+    const shown: number[] = []
+    const watcher = new MutationObserver(() => {
+      const frame = Number(/Frame (\d+) of/.exec(document.body.innerText)?.[1])
+      if (frame !== shown.at(-1)) shown.push(frame)
+    })
+    watcher.observe(document.body, { subtree: true, characterData: true, childList: true })
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    await video.play()
+    await wait(1000)
+    video.pause()
+    await wait(300)
+    watcher.disconnect()
+    return { shown, time: video.currentTime }
+  })
+
 /** An empty canvas holds only zeros, so any other number means something was drawn. */
 const isDrawn = (page: Page) =>
   page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
@@ -49,7 +69,7 @@ const isDrawn = (page: Page) =>
     return pixels?.data.some((value) => value > 0)
   })
 
-test('analyses a clip and shows the joints wherever it stops', async ({ page }) => {
+test('analyses a clip, replays it with the skeleton and saves the joints', async ({ page }) => {
   await startAnalysis(page, SQUAT, 'full')
   await waitForResult(page)
   // The fast way: the browser unpacks the video itself.
@@ -65,12 +85,35 @@ test('analyses a clip and shows the joints wherever it stops', async ({ page }) 
   const knee = Number(/knee (\d+)°/.exec(angles ?? '')?.[1])
   expect(Math.abs(knee - BOTTOM.knee)).toBeLessThan(5)
 
-  // While the video plays, the drawing goes away. It comes back on pause.
-  await page.locator('video').evaluate((video: HTMLVideoElement) => video.play())
-  await expect(page.getByText('Near side')).toBeHidden()
-  expect(await isDrawn(page), 'skeleton while playing').toBe(false)
-  await page.locator('video').evaluate((video: HTMLVideoElement) => video.pause())
-  await expect(page.getByText('Near side')).toBeVisible()
+  // The skeleton follows the replay: frame after frame while it plays, and the right one on pause.
+  await jumpTo(page, 0)
+  await expect(page.getByText(`Frame 1 of ${FRAMES}`)).toBeVisible()
+  const { shown, time } = await replay(page)
+  expect(shown.length, 'frames shown while playing').toBeGreaterThan(5)
+  expect(shown, 'frames in order').toEqual(shown.toSorted((a, b) => a - b))
+  expect(await isDrawn(page), 'skeleton after playing').toBe(true)
+  // The browser can stop between two pictures, so allow one frame of difference.
+  expect(Math.abs(shown[shown.length - 1] - (time * 30 + 1))).toBeLessThan(2)
+
+  // Save the joints and open the file the way the app would.
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save joints as JSON' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('drawn-squat-3s.json')
+  const { frames, ...details } = recordingFromJson(await readFile(await file.path(), 'utf8'))
+  expect(details).toEqual({
+    clip: 'drawn-squat-3s.mp4',
+    view: 'side',
+    model: 'mediapipe-full',
+    fps: 30,
+    width: 540,
+    height: 960,
+  })
+  expect(frames).toHaveLength(FRAMES)
+  // The line of the back has 21 points. The figure faces right, so it ends to the left of the hip.
+  const bottom = frames[BOTTOM.frame - 1]
+  expect(bottom?.back?.filter((point) => point !== null).length).toBeGreaterThan(15)
+  expect(bottom?.back?.at(-1)?.x).toBeLessThan(bottom?.rightHip?.x ?? 0)
 })
 
 test('also finds every frame in a browser that cannot decode videos itself', async ({ page }) => {
@@ -82,6 +125,33 @@ test('also finds every frame in a browser that cannot decode videos itself', asy
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
 })
 
+test('carries on where it was when the browser takes the worker away', async ({ page }) => {
+  // Keep hold of the workers, to stop one halfway like a phone does when it needs the memory.
+  await page.addInitScript(() => {
+    const workers: Worker[] = []
+    const RealWorker = Worker
+    globalThis.Worker = class extends RealWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        workers.push(this)
+      }
+    }
+    Object.assign(globalThis, {
+      stopWorker: () => {
+        workers[0].terminate()
+        workers[0].dispatchEvent(new ErrorEvent('error', { message: 'taken away' }))
+      },
+    })
+  })
+  await startAnalysis(page, SQUAT, 'lite')
+  await expect(page.getByText(/\b[1-9]\d? of 90/)).toBeVisible({ timeout: 60_000 })
+  await page.evaluate('stopWorker()')
+  await waitForResult(page)
+  await expect(page.getByRole('row', { name: 'Interrupted' })).toContainText('1×')
+  await expect(page.getByRole('row', { name: 'Frames read' })).toContainText(`${FRAMES}`)
+  await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
+})
+
 test('keeps your choices after a refresh, until the tab closes', async ({ page, context }) => {
   await page.goto('/')
   await page.getByLabel('Video').setInputFiles(SQUAT)
@@ -89,6 +159,7 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   // Changing a setting leaves the video alone.
   await page.getByLabel('Model').selectOption('lite')
   await page.getByLabel('Frames per second').selectOption('60')
+  await page.getByLabel('Camera view').selectOption('front')
   await expect(analyseButton(page)).toBeEnabled()
 
   await page.reload()
@@ -96,6 +167,7 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   await expect(page.getByLabel('Video')).toHaveValue(/drawn-squat-3s\.mp4$/)
   await expect(page.getByLabel('Model')).toHaveValue('lite')
   await expect(page.getByLabel('Frames per second')).toHaveValue('60')
+  await expect(page.getByLabel('Camera view')).toHaveValue('front')
 
   // Another tab starts empty.
   const other = await context.newPage()

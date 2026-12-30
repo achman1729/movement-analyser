@@ -42,5 +42,8 @@ export interface Joint extends Point {
   visibility: number
 }
 
+/** The edge of the back, from shoulder height to hip height. Null where it wasn't found. */
+export type BackLine = (Point | null)[]
+
 /** One frame's joints. A joint is missing when the model did not return it. */
-export type Skeleton = Partial<Record<JointName, Joint>>
+export type Skeleton = Partial<Record<JointName, Joint>> & { back?: BackLine }
