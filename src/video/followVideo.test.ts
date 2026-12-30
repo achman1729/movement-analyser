@@ -4,7 +4,7 @@
  * `pnpm test`, without a browser.
  */
 import { expect, it, vi } from 'vitest'
-import { followVideo } from './followVideo'
+import { followVideo, jumpTo } from './followVideo'
 
 /** A pretend video that remembers who wants to know about its next picture. */
 class FakeVideo extends EventTarget {
@@ -42,4 +42,10 @@ it('reports the current moment, every picture and every jump, until it is stoppe
   video.dispatchEvent(new Event('seeked'))
   expect(onTime).toHaveBeenCalledTimes(4)
   expect(video.waiting.size).toBe(0)
+})
+
+it('moves the video', () => {
+  const video = new FakeVideo()
+  jumpTo(video as unknown as HTMLVideoElement, 1.5)
+  expect(video.currentTime).toBe(1.5)
 })
