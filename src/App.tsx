@@ -2,9 +2,8 @@
  * Purpose: The whole page: choose a clip, analyse it, then replay it with the skeleton on top.
  * How it works: `status` says what the app is doing, and the page shows whatever fits that. Analyse
  * takes every frame through the model (video/analyseVideo.ts). After that, the skeleton follows the
- * video (video/followVideo.ts), on a canvas that lies exactly over it. The joints of the whole set
- * can be saved as a file.
- * Material UI's components do the styling, with the theme in ui/theme.ts.
+ * video (ui/FramePanel.tsx), on a canvas that lies exactly over it. The joints of the whole set can
+ * be saved as a file. Material UI's components do the styling, with the theme in ui/theme.ts.
  */
 import {
   Alert,
@@ -12,31 +11,22 @@ import {
   Button,
   Container,
   LinearProgress,
-  Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material'
-import { type ChangeEvent, useEffect, useRef, useState } from 'react'
-import { sideAngles } from './engine/angles'
-import {
-  frameIndexAt,
-  frameTime,
-  recordingToJson,
-  type CameraView,
-  type Recording,
-} from './engine/recording'
-import type { Skeleton } from './engine/types'
+import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { recordingToJson, type CameraView, type Recording } from './engine/recording'
 import { errorMessage } from './errorMessage'
 import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
 import { downloadText } from './ui/download'
-import { drawSkeleton } from './ui/drawSkeleton'
+import { showSkeleton } from './ui/drawSkeleton'
+import { FramePanel } from './ui/FramePanel'
 import { TimingPanel } from './ui/TimingPanel'
 import { analyseVideo, type Analysis } from './video/analyseVideo'
-import { followVideo } from './video/followVideo'
 
 // The choices in the drop-down lists: the value the app uses, then the text people see.
 const MODELS: [ModelVariant, string][] = [
@@ -65,26 +55,6 @@ type Status =
 /** The video and the drawing fill the same box, one on top of the other. */
 const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
 
-/** Draws a skeleton on the canvas, or wipes the canvas when there is none. */
-function draw(canvas: HTMLCanvasElement | null, skeleton: Skeleton | null) {
-  const ctx = canvas?.getContext('2d')
-  if (!ctx) return
-  if (skeleton) drawSkeleton(ctx, skeleton)
-  else ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
-}
-
-/** An angle as people read it, such as "92°". */
-function formatAngle(angle: number | null): string {
-  return angle === null ? 'not visible' : `${Math.round(angle)}°`
-}
-
-/** One line about the joints, for the panel under the video. */
-function describe(skeleton: Skeleton | null): string {
-  if (!skeleton) return 'No person found in this frame.'
-  const { side, knee, hip } = sideAngles(skeleton)
-  return `Near side: ${side} · knee ${formatAngle(knee)} · hip ${formatAngle(hip)}`
-}
-
 /** Saves the joints as a file with the clip's name, such as squat-01.json for squat-01.mp4. */
 function saveJoints(recording: Recording) {
   downloadText(`${recording.clip.replace(/\.[^.]+$/, '')}.json`, recordingToJson(recording))
@@ -107,12 +77,9 @@ export default function App() {
   // What the app knows so far. `video` is the player on the page and its file, once loaded.
   const [video, setVideo] = useState<{ player: HTMLVideoElement; file: File } | null>(null)
   const [status, setStatus] = useState<Status>({ step: 'idle' })
-  // The frame the video shows, or null as long as there are no joints for it.
-  const [frameIndex, setFrameIndex] = useState<number | null>(null)
 
   const busy = status.step === 'loading' || status.step === 'running'
   const analysis = status.step === 'done' ? status.analysis : null
-  const recording = analysis?.recording
 
   // After a refresh, bring back the video that was chosen before it.
   useEffect(() => {
@@ -141,25 +108,9 @@ export default function App() {
     return () => URL.revokeObjectURL(clip.url)
   }, [clip])
 
-  // Once a set is analysed, keep the skeleton in step with the video.
-  useEffect(() => {
-    if (!recording || !video) return
-    return followVideo(video.player, (time) => {
-      const index = frameIndexAt(time, recording.fps, recording.frames.length)
-      draw(canvasRef.current, recording.frames[index])
-      setFrameIndex(index)
-    })
-  }, [recording, video])
-
-  /** Wipes the drawing and the angles, because they belong to a frame that has gone. */
-  function clearFrame() {
-    draw(canvasRef.current, null)
-    setFrameIndex(null)
-  }
-
   /** Shows another clip, or none, and forgets everything about the previous one. */
   function changeClip(file: File | null) {
-    clearFrame()
+    showSkeleton(canvasRef.current, null)
     setClip(file && { file, url: URL.createObjectURL(file) })
     setVideo(null)
     setStatus({ step: 'idle' })
@@ -198,7 +149,7 @@ export default function App() {
     const controller = new AbortController()
     abortRef.current = controller
     setStatus({ step: 'loading' })
-    clearFrame()
+    showSkeleton(canvasRef.current, null)
     try {
       const result = await analyseVideo(
         player,
@@ -208,7 +159,7 @@ export default function App() {
           fps,
           view,
           onFrame: (done, total, skeleton) => {
-            draw(canvasRef.current, skeleton)
+            showSkeleton(canvasRef.current, skeleton)
             setStatus({ step: 'running', done, total })
           },
         },
@@ -216,12 +167,43 @@ export default function App() {
       )
       setStatus({ step: 'done', analysis: result })
     } catch (error) {
-      clearFrame()
+      showSkeleton(canvasRef.current, null)
       // Pressing Cancel ends up here too, but that isn't a problem to report.
       if (controller.signal.aborted) setStatus({ step: 'idle' })
       else setStatus({ step: 'failed', message: errorMessage(error) })
     }
   }
+
+  // The settings: below each other on a phone, side by side on a laptop. The progress bar moves many
+  // times a second, so keep these as they are until one of them changes.
+  const settings = useMemo(
+    () => (
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <ChoiceField
+          label="Model"
+          value={variant}
+          choices={MODELS}
+          disabled={busy}
+          onChange={setVariant}
+        />
+        <ChoiceField
+          label="Frames per second"
+          value={fps}
+          choices={FRAME_RATES}
+          disabled={busy}
+          onChange={setFps}
+        />
+        <ChoiceField
+          label="Camera view"
+          value={view}
+          choices={VIEWS}
+          disabled={busy}
+          onChange={setView}
+        />
+      </Stack>
+    ),
+    [variant, fps, view, busy],
+  )
 
   // The video's size in pixels. Until it's known, keep a wide space free for it.
   const width = video?.player.videoWidth ?? 16
@@ -260,30 +242,7 @@ export default function App() {
           )}
         </Stack>
 
-        {/* The settings: below each other on a phone, side by side on a laptop. */}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <ChoiceField
-            label="Model"
-            value={variant}
-            choices={MODELS}
-            disabled={busy}
-            onChange={setVariant}
-          />
-          <ChoiceField
-            label="Frames per second"
-            value={fps}
-            choices={FRAME_RATES}
-            disabled={busy}
-            onChange={setFps}
-          />
-          <ChoiceField
-            label="Camera view"
-            value={view}
-            choices={VIEWS}
-            disabled={busy}
-            onChange={setView}
-          />
-        </Stack>
+        {settings}
 
         {/* Start or cancel, and how far along it is. */}
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
@@ -363,14 +322,8 @@ export default function App() {
         )}
 
         {/* The results: the frame on screen, how long it all took, and the file to keep. */}
-        {recording && frameIndex !== null && (
-          <Paper component="section" variant="outlined" sx={{ p: 2 }}>
-            <Typography>
-              Frame {frameIndex + 1} of {recording.frames.length} ·{' '}
-              {frameTime(frameIndex, recording.fps).toFixed(2)} s
-            </Typography>
-            <Typography>{describe(recording.frames[frameIndex])}</Typography>
-          </Paper>
+        {analysis && video && (
+          <FramePanel recording={analysis.recording} player={video.player} canvasRef={canvasRef} />
         )}
         {analysis && (
           <>

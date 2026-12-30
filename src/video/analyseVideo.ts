@@ -1,7 +1,8 @@
 /**
  * Purpose: Analyses a whole video. This is what the Analyse button starts.
  * How it works: It starts a pose worker, reads each frame, finds the joints and collects them in a
- * Recording, timing each part on the way. The worker always stops at the end, even after an error or Cancel.
+ * Recording, timing each part on the way. The worker always stops at the end, even after an error
+ * or Cancel.
  */
 import { frameCount, frameTime, type CameraView, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
@@ -23,7 +24,7 @@ export interface AnalyseOptions {
 }
 
 /** How long everything took, for the Timing panel. */
-export interface Timing {
+interface Timing {
   /** Where the model ran. */
   delegate: Delegate
   /** Average time to find the joints in one frame, in milliseconds. */
@@ -48,7 +49,7 @@ export interface Analysis {
 const average = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
 
-/** Finds the joints in every frame of a loaded video, and of the file it plays. Aborting the signal stops it straight away. */
+/** Finds the joints in every frame of a loaded video. Aborting the signal stops it straight away. */
 export async function analyseVideo(
   video: HTMLVideoElement,
   file: File,
@@ -136,7 +137,7 @@ export async function analyseVideo(
       },
     }
   } finally {
-    // Free the memory of the decoder and the model, and go back to the start of the video, whatever happened.
+    // Whatever happened, free the memory of the decoder and the model, and go back to the start.
     source.stop()
     pose.stop()
     video.currentTime = 0

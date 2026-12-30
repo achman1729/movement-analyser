@@ -4,7 +4,6 @@
  * How it works: It tries the browser's decoder first (decodeFrames.ts). Without one, or if the
  * decoder fails halfway, the player takes over from that frame on (readFrame.ts), so no frame is lost.
  */
-import { openDecoder } from './decodeFrames'
 import { createFrameReader, frameSize, type VideoFrameImage } from './readFrame'
 
 /** How the frames were read: by the decoder in one go, or by the player one jump at a time. */
@@ -26,6 +25,8 @@ export async function openVideo(
   times: number[],
 ): Promise<OpenVideo> {
   const readFromPlayer = createFrameReader(video)
+  // Loaded only now, because it's a third of the app's code and the page can show without it.
+  const { openDecoder } = await import('./decodeFrames')
   let decoder = await openDecoder(file, times, frameSize(video))
   let stopped = false
 
