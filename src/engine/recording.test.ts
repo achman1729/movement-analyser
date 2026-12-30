@@ -57,6 +57,7 @@ describe('frame timing', () => {
 describe('recording files', () => {
   const recording: Recording = {
     clip: 'squat-01.mov',
+    exercise: 'squat',
     view: 'side',
     model: 'mediapipe-full',
     fps: 30,
@@ -82,6 +83,12 @@ describe('recording files', () => {
         null,
       ],
     })
+  })
+
+  it('are squats when the file is from before exercises were saved', () => {
+    const { exercise, ...older } = JSON.parse(recordingToJson(recording)) as Recording
+    expect(exercise).toBe('squat')
+    expect(recordingFromJson(JSON.stringify(older)).exercise).toBe('squat')
   })
 
   it('refuse other JSON files', () => {
