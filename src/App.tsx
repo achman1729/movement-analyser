@@ -22,9 +22,10 @@ import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
-import { downloadText } from './ui/download'
+import { downloadText, jsonNameFor } from './ui/download'
 import { showSkeleton } from './ui/drawSkeleton'
 import { FramePanel } from './ui/FramePanel'
+import { LabelPanel } from './ui/LabelPanel'
 import { TimingPanel } from './ui/TimingPanel'
 import { analyseVideo, type Analysis } from './video/analyseVideo'
 
@@ -55,9 +56,9 @@ type Status =
 /** The video and the drawing fill the same box, one on top of the other. */
 const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
 
-/** Saves the joints as a file with the clip's name, such as squat-01.json for squat-01.mp4. */
+/** Saves the joints as a file with the clip's name. */
 function saveJoints(recording: Recording) {
-  downloadText(`${recording.clip.replace(/\.[^.]+$/, '')}.json`, recordingToJson(recording))
+  downloadText(jsonNameFor(recording.clip), recordingToJson(recording))
 }
 
 export default function App() {
@@ -320,6 +321,9 @@ export default function App() {
         ) : (
           <Typography color="textSecondary">Choose a video of a set to start.</Typography>
         )}
+
+        {/* Each clip gets a panel of its own, with its own labels. */}
+        {video && !busy && <LabelPanel key={clip?.url} clip={video.file} player={video.player} />}
 
         {/* The results: the frame on screen, how long it all took, and the file to keep. */}
         {analysis && video && (

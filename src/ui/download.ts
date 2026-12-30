@@ -4,6 +4,11 @@
  * and cleans up afterwards.
  */
 
+/** The name of a file that belongs to a clip: squat-01.json for squat-01.mp4. */
+export function jsonNameFor(clip: string, ending = ''): string {
+  return `${clip.replace(/\.[^.]+$/, '')}${ending}.json`
+}
+
 /** Saves text as a file in the browser's downloads. */
 export function downloadText(fileName: string, text: string): void {
   // A temporary address for the text, which only exists inside this browser tab.
