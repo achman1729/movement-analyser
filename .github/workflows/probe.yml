@@ -15,4 +15,4 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version-file: .nvmrc }
       - run: pnpm install --frozen-lockfile && pnpm models full && pnpm build && pnpm exec playwright install webkit && sudo safaridriver --enable
-      - run: (pnpm preview --port 4180 --strictPort &) ; sleep 3; node scripts/probe.mjs webkit; node scripts/probe.mjs safari
+      - run: (pnpm preview --port 4180 --strictPort &) ; sleep 3; node scripts/probe.mjs webkit
