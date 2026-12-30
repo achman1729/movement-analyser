@@ -134,4 +134,15 @@ describe('analyseVideo', () => {
       await expect(run).rejects.toThrow('no size or length')
     },
   )
+
+  it('refuses a video that says it is very long, before it lists all the frames', async () => {
+    const run = analyseVideo(
+      fakeVideo({ duration: 601 }),
+      file,
+      options,
+      new AbortController().signal,
+    )
+    await expect(run).rejects.toThrow('longer than 10 minutes')
+    expect(openVideo).not.toHaveBeenCalled()
+  })
 })
