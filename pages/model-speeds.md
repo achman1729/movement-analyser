@@ -17,6 +17,7 @@ Each row is one analysis of the first test clip, unless it says second clip, at 
 | Phone, real video | Full | GPU | 29 ms per frame | 115 ms per frame | 157.2 s for 45.4 s | 1362 |
 | Phone, real video, in one go | Full | GPU | 35 ms per frame | 1 ms per frame | 50.1 s for 45.4 s | 1362 |
 | Phone, real video, with the back line | Full | GPU | 36 ms per frame | 116 ms per frame | 158.6 s for 45.4 s | 1362 |
+| Phone, real video, with the back line, in one go | Full | GPU | 52 ms per frame | 2 ms per frame | 75.9 s for 45.4 s | 1362 |
 | Phone | Heavy | | | | | |
 
 The laptop has an Apple M5 chip and ran Chrome 159 on mains power, on 29 December 2026. Each model ran twice, and the table shows the second run. The first was the same within 1.5 seconds, except for lite, which took 34.0 seconds as the very first run.
@@ -31,7 +32,7 @@ Part of that is the test clip’s fault. To jump to a frame, the browser starts 
 
 A real video from the phone, filmed at 60 frames per second in 1440 × 2560, took 157 seconds for 45 seconds of squats. That’s about 104 seconds for a 30-second set, well over the goal. So [Feature 6 of Epic 4](./build-plan.md#epic-4-analyse-the-whole-video) reads the video in one go, instead of jumping to every frame. The same video then took 50.1 seconds, three times faster.
 
-Tracing the back line, new in Epic 5, hardly slows it down: finding the joints took 36 ms per frame instead of 35. That run took 158.6 seconds, because the browser jumped to every frame again. [The setting below](#reading-in-one-go-on-your-phone) prevents that.
+With the back line, new in Epic 5, the same video took 75.9 seconds in one go, about 50 seconds for a 30-second set. That still meets the goal, but finding the joints took 52 ms per frame instead of 35. The cause isn’t known yet: it can be the back line, a warm phone or a hidden tab. An earlier run took 36 ms per frame with the back line, but there the browser jumped to every frame, so the graphics card could rest in between. [The setting below](#reading-in-one-go-on-your-phone) makes the browser read in one go.
 
 ## How to measure
 
