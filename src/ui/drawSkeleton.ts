@@ -1,7 +1,7 @@
 /**
  * Purpose: Draws what the model found on the canvas that lies over the video.
- * How it works: It clears the last drawing, then draws the bones and then the joints, so the
- * joints end up on top.
+ * How it works: It clears the last drawing, then draws the bones, the line of the back and the
+ * joints. The joints come last, so they end up on top.
  */
 import type { JointName, Skeleton } from '../engine/types'
 
@@ -68,9 +68,30 @@ export function drawSkeleton(
     }
   }
 
+  // The line of the back: also a dark line with a coloured one on top.
+  const { back, ...joints } = skeleton
+  if (back) {
+    ctx.beginPath()
+    back.forEach((point, i) => {
+      if (!point) return
+      // Leave a gap in the line wherever a point is missing.
+      if (back[i - 1]) ctx.lineTo(point.x, point.y)
+      else ctx.moveTo(point.x, point.y)
+    })
+    ctx.lineJoin = 'round'
+    for (const [color, widthFactor] of [
+      ['rgba(0, 0, 0, 0.55)', 2.2],
+      ['#a3e635', 1.4],
+    ] as const) {
+      ctx.strokeStyle = color
+      ctx.lineWidth = lineWidth * widthFactor
+      ctx.stroke()
+    }
+  }
+
   // Joints: a dot with a thin dark edge, coloured by how well the model sees it.
   const radius = Math.max(3, 7 * scale)
-  for (const joint of Object.values(skeleton)) {
+  for (const joint of Object.values(joints)) {
     if (!joint) continue
     ctx.beginPath()
     ctx.arc(joint.x, joint.y, radius, 0, Math.PI * 2)

@@ -3,7 +3,6 @@
  * How it works: Each method sends one message and returns a promise, which settles when the reply
  * arrives. Replies carry no number, so only one request can be open at a time.
  */
-import type { NormalizedPoint } from './mapping'
 import type { Delegate, ModelVariant, PoseReply, PoseRequest } from './messages'
 
 /** The page's side of the conversation with the pose worker. */
@@ -13,9 +12,9 @@ export class PoseClient {
     type: 'module',
   })
 
-  /** Loads a model. Resolves with where it runs: the GPU or the CPU. */
-  async load(variant: ModelVariant): Promise<Delegate> {
-    const reply = await this.ask({ type: 'load', variant })
+  /** Loads a model, and says whether to trace the back too, which takes extra time. Resolves with where it runs: the GPU or the CPU. */
+  async load(variant: ModelVariant, traceBack: boolean): Promise<Delegate> {
+    const reply = await this.ask({ type: 'load', variant, traceBack })
     if (reply.type !== 'loaded') throw new Error(`Unexpected reply: ${reply.type}`)
     return reply.delegate
   }
@@ -24,7 +23,7 @@ export class PoseClient {
   async detect(
     bitmap: ImageBitmap,
     timestampMs: number,
-  ): Promise<{ landmarks: NormalizedPoint[] | null; ms: number }> {
+  ): Promise<Omit<Extract<PoseReply, { type: 'detected' }>, 'type'>> {
     // Listing the bitmap hands it over to the worker instead of copying it.
     const reply = await this.ask({ type: 'detect', bitmap, timestampMs }, [bitmap])
     if (reply.type !== 'detected') throw new Error(`Unexpected reply: ${reply.type}`)

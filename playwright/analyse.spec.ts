@@ -110,6 +110,10 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
     height: 960,
   })
   expect(frames).toHaveLength(FRAMES)
+  // The line of the back has 21 points. The figure faces right, so it ends to the left of the hip.
+  const bottom = frames[BOTTOM.frame - 1]
+  expect(bottom?.back?.filter((point) => point !== null).length).toBeGreaterThan(15)
+  expect(bottom?.back?.at(-1)?.x).toBeLessThan(bottom?.rightHip?.x ?? 0)
 })
 
 test('also finds every frame in a browser that cannot decode videos itself', async ({ page }) => {

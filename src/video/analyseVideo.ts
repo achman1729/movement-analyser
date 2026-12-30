@@ -74,10 +74,12 @@ export async function analyseVideo(
   const times = Array.from({ length: total }, (_, index) => frameTime(index, fps))
   const source = await openVideo(video, file, times)
   const pose = new PoseClient()
+  // Only a side view shows the edge of the back.
+  const traceBack = view === 'side'
 
   /** Loads the model, then takes every frame through it. */
   async function run(): Promise<Delegate> {
-    const delegate = await pose.load(variant)
+    const delegate = await pose.load(variant, traceBack)
     await processFrames(
       total,
       // Read one frame, and note how long that took.
@@ -91,10 +93,13 @@ export async function analyseVideo(
       },
       // Find the joints in one frame, then show them on the page.
       async (bitmap, index) => {
-        const { landmarks, ms } = await pose.detect(bitmap, (index * 1000) / fps)
+        const { landmarks, back, ms } = await pose.detect(bitmap, (index * 1000) / fps)
         // The first frame also warms the model up, so leave it out of the average.
         if (index > 0) modelTimes.push(ms)
         const skeleton = landmarks && fromMediaPipe(landmarks, width, height)
+        if (skeleton && back) {
+          skeleton.back = back.map((point) => point && { x: point.x * width, y: point.y * height })
+        }
         frames.push(skeleton)
         onFrame(frames.length, total, skeleton)
       },

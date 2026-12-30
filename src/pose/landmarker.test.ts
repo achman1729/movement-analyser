@@ -48,7 +48,7 @@ afterEach(() => {
 /** Loads the file afresh, because it reads the page's address as soon as it's imported. */
 async function load() {
   const { loadPoseLandmarker } = await import('./landmarker')
-  return loadPoseLandmarker('full')
+  return loadPoseLandmarker('full', true)
 }
 
 describe('loadPoseLandmarker', () => {
@@ -62,6 +62,7 @@ describe('loadPoseLandmarker', () => {
           delegate: 'GPU',
         },
         runningMode: 'VIDEO',
+        outputSegmentationMasks: true,
       }),
     )
   })
