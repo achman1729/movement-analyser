@@ -1,9 +1,9 @@
 /**
- * Purpose: The whole page: choose a clip, analyse it, then pause anywhere to see your joints.
+ * Purpose: The whole page: choose a clip, analyse it, then replay it with the skeleton on top.
  * How it works: `status` says what the app is doing, and the page shows whatever fits that. Analyse
- * takes every frame through the model (video/analyseVideo.ts). After that, each time the video stops
- * on a frame, the joints found there are drawn on a canvas that lies exactly over the video. The
- * joints of the whole set can be saved as a file.
+ * takes every frame through the model (video/analyseVideo.ts). After that, the skeleton follows the
+ * video (video/followVideo.ts), on a canvas that lies exactly over it. The joints of the whole set
+ * can be saved as a file.
  * Material UI's components do the styling, with the theme in ui/theme.ts.
  */
 import {
@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { type ChangeEvent, type SyntheticEvent, useEffect, useRef, useState } from 'react'
+import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { sideAngles } from './engine/angles'
 import {
   frameIndexAt,
@@ -36,6 +36,7 @@ import { downloadText } from './ui/download'
 import { drawSkeleton } from './ui/drawSkeleton'
 import { TimingPanel } from './ui/TimingPanel'
 import { analyseVideo, type Analysis } from './video/analyseVideo'
+import { followVideo } from './video/followVideo'
 
 // The choices in the drop-down lists: the value the app uses, then the text people see.
 const MODELS: [ModelVariant, string][] = [
@@ -106,7 +107,7 @@ export default function App() {
   // What the app knows so far. `video` is the player on the page and its file, once loaded.
   const [video, setVideo] = useState<{ player: HTMLVideoElement; file: File } | null>(null)
   const [status, setStatus] = useState<Status>({ step: 'idle' })
-  // The frame the video stands still on, or null while it plays.
+  // The frame the video shows, or null as long as there are no joints for it.
   const [frameIndex, setFrameIndex] = useState<number | null>(null)
 
   const busy = status.step === 'loading' || status.step === 'running'
@@ -140,13 +141,15 @@ export default function App() {
     return () => URL.revokeObjectURL(clip.url)
   }, [clip])
 
-  /** Shows the joints found in the frame the video stopped on, once the clip is analysed. */
-  function showFrame({ currentTarget: player }: SyntheticEvent<HTMLVideoElement>) {
-    if (!recording || !player.paused) return
-    const index = frameIndexAt(player.currentTime, recording.fps, recording.frames.length)
-    draw(canvasRef.current, recording.frames[index])
-    setFrameIndex(index)
-  }
+  // Once a set is analysed, keep the skeleton in step with the video.
+  useEffect(() => {
+    if (!recording || !video) return
+    return followVideo(video.player, (time) => {
+      const index = frameIndexAt(time, recording.fps, recording.frames.length)
+      draw(canvasRef.current, recording.frames[index])
+      setFrameIndex(index)
+    })
+  }, [recording, video])
 
   /** Wipes the drawing and the angles, because they belong to a frame that has gone. */
   function clearFrame() {
@@ -233,7 +236,7 @@ export default function App() {
             Movement analyser
           </Typography>
           <Typography color="textSecondary">
-            Analyse a whole set, then pause anywhere to see your joints in that frame.
+            Analyse a whole set, then replay it with the skeleton on every frame.
           </Typography>
         </Box>
 
@@ -337,9 +340,6 @@ export default function App() {
               preload="auto"
               onLoadedMetadata={(event) => handleLoadedMetadata(event.currentTarget, clip.file)}
               onError={handleUnplayable}
-              onSeeked={showFrame}
-              onPause={showFrame}
-              onPlay={clearFrame}
               sx={LAYER}
             />
             {/* Clicks go through the drawing, so the video's own controls still work. */}
@@ -362,7 +362,7 @@ export default function App() {
           <Typography color="textSecondary">Choose a video of a set to start.</Typography>
         )}
 
-        {/* The results: the frame the video stopped on, how long it all took, and the file to keep. */}
+        {/* The results: the frame on screen, how long it all took, and the file to keep. */}
         {recording && frameIndex !== null && (
           <Paper component="section" variant="outlined" sx={{ p: 2 }}>
             <Typography>
