@@ -24,7 +24,7 @@ const squatBottom: Skeleton = {
 
 describe('nearSide', () => {
   it('picks the side the model sees best', () => {
-    expect(nearSide(squatBottom)).toBe('left')
+    expect(nearSide([squatBottom])).toBe('left')
   })
 
   it('picks the right side when that one is clearer', () => {
@@ -34,28 +34,26 @@ describe('nearSide', () => {
       rightHip: joint(0, 0, 0.9),
       rightKnee: joint(0, 0, 0.9),
     }
-    expect(nearSide(mirrored)).toBe('right')
+    expect(nearSide([mirrored])).toBe('right')
+    // One frame doesn't outweigh the rest of the set, and an empty one says nothing.
+    expect(nearSide([squatBottom, null, mirrored, squatBottom])).toBe('left')
   })
 })
 
 describe('sideAngles', () => {
-  it('measures knee and hip angles on the near side', () => {
-    const angles = sideAngles(squatBottom)
-    expect(angles.side).toBe('left')
+  it('measures knee and hip angles on one side', () => {
+    const angles = sideAngles(squatBottom, 'left')
     expect(angles.knee).toBeCloseTo(84.29, 1)
     expect(angles.hip).toBeCloseTo(63.43, 1)
   })
 
-  it('returns null for angles that use a poorly seen joint', () => {
-    const hiddenKnee: Skeleton = { ...squatBottom, leftKnee: joint(400, 400, 0.2) }
-    const angles = sideAngles(hiddenKnee)
-    expect(angles.side).toBe('left')
-    expect(angles.knee).toBeNull()
-    expect(angles.hip).toBeNull()
+  it('returns null for angles that use a missing joint', () => {
+    const withoutKnee: Skeleton = { ...squatBottom, leftKnee: undefined }
+    expect(sideAngles(withoutKnee, 'left')).toEqual({ knee: null, hip: null })
   })
 
   it('returns null when two joints land on the same spot', () => {
-    const { knee, hip } = sideAngles({ ...squatBottom, leftAnkle: joint(400, 400) })
+    const { knee, hip } = sideAngles({ ...squatBottom, leftAnkle: joint(400, 400) }, 'left')
     expect(knee).toBeNull()
     expect(hip).toBeCloseTo(63.43, 1)
   })

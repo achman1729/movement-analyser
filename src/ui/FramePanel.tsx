@@ -5,8 +5,9 @@
  * and not the whole page.
  */
 import { Paper, Typography } from '@mui/material'
-import { type RefObject, useEffect, useState } from 'react'
-import { sideAngles } from '../engine/angles'
+import { type RefObject, useEffect, useMemo, useState } from 'react'
+import { nearSide, sideAngles, type Side } from '../engine/angles'
+import { cleanFrames } from '../engine/clean'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
 import { followVideo } from '../video/followVideo'
@@ -25,9 +26,9 @@ function formatAngle(angle: number | null): string {
 }
 
 /** One line about the joints. */
-function describe(skeleton: Skeleton | null): string {
+function describe(skeleton: Skeleton | null, side: Side): string {
   if (!skeleton) return 'No person found in this frame.'
-  const { side, knee, hip } = sideAngles(skeleton)
+  const { knee, hip } = sideAngles(skeleton, side)
   return `Near side: ${side} · knee ${formatAngle(knee)} · hip ${formatAngle(hip)}`
 }
 
@@ -35,6 +36,9 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
   const { frames, fps } = recording
   // The frame on screen.
   const [index, setIndex] = useState(0)
+  // The skeleton shows what the model found. The angles come from the joints after cleaning.
+  const clean = useMemo(() => cleanFrames(frames, fps), [frames, fps])
+  const side = useMemo(() => nearSide(frames), [frames])
 
   useEffect(
     () =>
@@ -51,7 +55,7 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
       <Typography>
         Frame {index + 1} of {frames.length} · {frameTime(index, fps).toFixed(2)} s
       </Typography>
-      <Typography>{describe(frames[index])}</Typography>
+      <Typography>{describe(clean[index], side)}</Typography>
     </Paper>
   )
 }

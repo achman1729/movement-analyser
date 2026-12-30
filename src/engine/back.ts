@@ -21,7 +21,7 @@ export function traceBack(
   isBody: (x: number, y: number) => boolean,
 ): BackLine | null {
   // Everything is measured on the side facing the camera. Without these four joints it can't work.
-  const side = nearSide(skeleton)
+  const side = nearSide([skeleton])
   const shoulder = skeleton[`${side}Shoulder` as const]
   const hip = skeleton[`${side}Hip` as const]
   const heel = skeleton[`${side}Heel` as const]
