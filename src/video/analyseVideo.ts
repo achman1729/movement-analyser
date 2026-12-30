@@ -20,6 +20,11 @@ import { openVideo, type ReadMethod } from './openVideo'
  */
 const MAX_MINUTES = 10
 
+/** How many seconds one frame may take, before the analysis counts as stuck. */
+const FRAME_PATIENCE = 15
+/** The same for the first frame. The graphics card first gets the model ready, which can take long. */
+const FIRST_FRAME_PATIENCE = 60
+
 /** What the page chooses before it starts. */
 export interface AnalyseOptions {
   variant: ModelVariant
@@ -85,7 +90,7 @@ export async function analyseVideo(
   let attempts = 0
 
   /** Takes the frames that are still missing through the model. The first time, that's all of them. */
-  async function analyseRest(signal: AbortSignal, alive: () => void) {
+  async function analyseRest(signal: AbortSignal, alive: (patience: number) => void) {
     attempts++
     const first = frames.length
     const source = await openVideo(video, file, times.slice(first))
@@ -104,7 +109,7 @@ export async function analyseVideo(
     // Only a side view shows the edge of the back.
     const delegate = await pose.load(variant, view === 'side')
     // Loading can take long on a slow connection. From here on, frames should keep coming.
-    alive()
+    alive(FIRST_FRAME_PATIENCE)
     /** When the previous frame started, to notice when the same one is read twice. */
     let lastStart: number | null = null
     await processFrames(
@@ -130,7 +135,7 @@ export async function analyseVideo(
           skeleton.back = back.map((point) => point && { x: point.x * width, y: point.y * height })
         }
         frames.push(skeleton)
-        alive()
+        alive(FRAME_PATIENCE)
         onFrame(frames.length, total, skeleton)
       },
       signal,

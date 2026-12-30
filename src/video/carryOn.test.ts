@@ -11,7 +11,7 @@ let page: EventTarget & { hidden: boolean }
 /** How far the work is. */
 let count: number
 let cancel: AbortController
-const attempt = vi.fn<(signal: AbortSignal, alive: () => void) => Promise<string>>()
+const attempt = vi.fn<(signal: AbortSignal, alive: (patience: number) => void) => Promise<string>>()
 const run = () => carryOn(attempt, () => count, cancel.signal)
 
 /** Switches to another tab, or back to this one. */
@@ -21,8 +21,8 @@ function setHidden(hidden: boolean) {
 }
 
 /** Work that shows one sign of life and then never answers again. */
-const getStuck = (_signal: AbortSignal, alive: () => void) => {
-  alive()
+const getStuck = (_signal: AbortSignal, alive: (patience: number) => void) => {
+  alive(15)
   return new Promise<string>(() => {})
 }
 
@@ -103,14 +103,14 @@ describe('carryOn', () => {
       const wait = (seconds: number) =>
         new Promise((resolve) => setTimeout(resolve, seconds * 1000))
       await wait(100)
-      alive()
-      await wait(14)
-      alive()
+      alive(60)
+      await wait(59)
+      alive(15)
       await wait(14)
       return 'slow'
     })
     const result = run()
-    await vi.advanceTimersByTimeAsync(130_000)
+    await vi.advanceTimersByTimeAsync(180_000)
     expect(await result).toBe('slow')
     expect(attempt).toHaveBeenCalledOnce()
   })
