@@ -69,7 +69,7 @@ Eleven epics fill six build weeks. At 20 hours each that makes 120 hours, plus a
 | --- | --- | --- |
 | 1 | [Epic 1: Setup app](#epic-1-setup-app)<br>Scaffold the repo, pose models, Snyk and SonarQube, Harness | The app starts, and the checks from GitHub, Snyk, SonarQube and Harness pass |
 | 1 | [Epic 2: Draw skeleton on a canvas over the video](#epic-2-draw-skeleton-on-a-canvas-over-the-video)<br>Joints on the paused frame, skeleton, phone check | The skeleton tracks your own clip on laptop and phone |
-| 2 | [Epic 3: Put the app online](#epic-3-put-the-app-online)<br>AWS setup file, uploads from GitHub, test and live sites | A phone on mobile data opens the live address and finds the joints in a paused clip |
+| 2 | [Epic 3: Put the app online](#epic-3-put-the-app-online)<br>AWS setup file, uploads from GitHub, test and live sites, security scans | A phone on mobile data opens the live address and finds the joints in a paused clip |
 | 2 | [Epic 4: Analyse the whole video](#epic-4-analyse-the-whole-video)<br>Every frame, Web Worker, model switch, timings | A 30-second set processes with no skipped frames |
 | 2 | [Epic 5: Replay and save the set](#epic-5-replay-and-save-the-set)<br>Saved joints, synced replay, back line | The skeleton follows the whole replay, and the joints are saved |
 | 3 | [Epic 6: Test in real browsers](#epic-6-test-in-real-browsers)<br>Playwright, GitHub, Safari | Browser tests pass on GitHub, and Safari matches Chrome |
@@ -260,6 +260,9 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 4: Try the test site on your phone**
 
   Pause a real clip over mobile data and check the app finds your joints.
+- [ ] **Feature 5: Add SBOM and DAST checks**
+
+  Every pull request makes a list of the packages in the app (the SBOM) and scans the running app for security holes with ZAP (the DAST). GitHub keeps the list and the scan report.
 
 ### Epic 4: Analyse the whole video
 
