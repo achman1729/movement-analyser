@@ -409,9 +409,9 @@ No test can prove that an app is unhackable. This epic closes the holes it finds
 - [ ] **Feature 2: Lock the accounts**
 
   Turn on two-step sign-in for GitHub, AWS, Snyk, SonarQube and Harness. Give every GitHub job only the rights it needs, pin every action to one exact version, and check that a stranger’s pull request can’t reach the secrets or the websites.
-- [ ] **Feature 3: Check the downloaded models**
+- [x] **Feature 3: Check the downloaded models**
 
-  Compare each pose model with a saved fingerprint, so a swapped file stops the build instead of going online.
+  Compare each pose model with a saved fingerprint, so a swapped file stops the build instead of going online. This comes early, with Epic 3.
 - [ ] **Feature 4: Tell people how to report a hole**
 
   Add a `SECURITY.md`, and turn on private reports on GitHub, so a hole isn’t made public before it’s fixed.
