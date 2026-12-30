@@ -3,10 +3,10 @@
  * How it works: It waits for a message from poseClient.ts, loads a model or finds the joints in one
  * frame, and sends back exactly one reply. If something goes wrong, the reply says what.
  */
-import type { MPMask, PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { MPMask } from '@mediapipe/tasks-vision'
 import { traceBack } from '../engine/back'
 import { errorMessage } from '../errorMessage'
-import { loadPoseLandmarker } from './landmarker'
+import { loadPoseLandmarker, type LoadedModel } from './landmarker'
 import { fromMediaPipe, type NormalizedPoint } from './mapping'
 import type { PoseReply, PoseRequest } from './messages'
 
@@ -18,7 +18,7 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope
 
 /** The loaded model. It stays in memory between frames. */
-let landmarker: PoseLandmarker | undefined
+let model: LoadedModel | undefined
 
 /** Traces the back in the body mask, which gives the chance that each pixel is the person. */
 function findBack(landmarks: NormalizedPoint[], mask: MPMask): (NormalizedPoint | null)[] | null {
@@ -36,15 +36,15 @@ function findBack(landmarks: NormalizedPoint[], mask: MPMask): (NormalizedPoint 
 /** Does what one message asks and returns the reply to it. */
 async function answer(request: PoseRequest): Promise<PoseReply> {
   if (request.type === 'load') {
-    const loaded = await loadPoseLandmarker(request.variant, request.traceBack)
-    landmarker = loaded.landmarker
-    return { type: 'loaded', delegate: loaded.delegate }
+    model = await loadPoseLandmarker(request.variant, request.traceBack)
+    return { type: 'loaded', delegate: model.delegate }
   }
 
-  if (!landmarker) throw new Error('The pose model has not loaded yet.')
+  if (!model) throw new Error('The pose model has not loaded yet.')
   const { bitmap, timestampMs } = request
   const start = performance.now()
-  const result = landmarker.detectForVideo(bitmap, timestampMs)
+  const result = model.landmarker.detectForVideo(bitmap, timestampMs)
+  if (model.isLost()) throw new Error('The browser took the graphics card away. Try it again.')
   // The model returns a list of people. It looks for one, so take the first.
   const landmarks = result.landmarks[0] ?? null
   const mask = result.segmentationMasks?.[0]

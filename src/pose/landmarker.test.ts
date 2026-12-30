@@ -20,7 +20,7 @@ let webGl: object | null
 let answer: Response
 
 beforeEach(() => {
-  webGl = {}
+  webGl = { isContextLost: () => true }
   answer = new Response(null, { headers: { 'content-type': 'application/octet-stream' } })
   vi.stubGlobal('self', { location: { origin: 'http://localhost' } })
   vi.stubGlobal(
@@ -53,7 +53,9 @@ async function load() {
 
 describe('loadPoseLandmarker', () => {
   it('starts the chosen model on the graphics card', async () => {
-    expect(await load()).toEqual({ landmarker: model, delegate: 'GPU' })
+    const loaded = await load()
+    expect(loaded).toMatchObject({ landmarker: model, delegate: 'GPU' })
+    expect(loaded.isLost()).toBe(true)
     expect(create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ wasmLoaderPath: 'loader.js?GPU' }),
       expect.objectContaining({
@@ -70,7 +72,9 @@ describe('loadPoseLandmarker', () => {
   it('falls back to the processor when the graphics card fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     create.mockRejectedValueOnce(new Error('no GPU'))
-    expect(await load()).toEqual({ landmarker: model, delegate: 'CPU' })
+    const loaded = await load()
+    expect(loaded).toMatchObject({ landmarker: model, delegate: 'CPU' })
+    expect(loaded.isLost()).toBe(true)
     expect(create).toHaveBeenCalledTimes(2)
     expect(warn).toHaveBeenCalledOnce()
   })

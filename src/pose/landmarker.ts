@@ -31,15 +31,23 @@ function assertWebGl(): void {
   }
 }
 
+/** The model, where it runs, and a check that it can still be used. */
+export interface LoadedModel {
+  landmarker: PoseLandmarker
+  delegate: Delegate
+  isLost: () => boolean
+}
+
 /**
  * Creates a Pose Landmarker for whole videos (VIDEO mode), on the GPU when the
  * browser allows it and on the CPU otherwise. With `bodyMask`, it also marks which pixels are the
- * person, to trace the back with.
+ * person, to trace the back with. `isLost` says whether the browser has taken the graphics card
+ * away since. The model doesn't notice that itself: it just finds nobody any more.
  */
 export async function loadPoseLandmarker(
   variant: ModelVariant,
   bodyMask: boolean,
-): Promise<{ landmarker: PoseLandmarker; delegate: Delegate }> {
+): Promise<LoadedModel> {
   assertWebGl()
   const modelAssetPath = `${base}models/pose_landmarker_${variant}.task`
   await assertModelExists(modelAssetPath)
@@ -47,11 +55,13 @@ export async function loadPoseLandmarker(
   const wasm = await FilesetResolver.forVisionTasks(`${base}wasm`, true)
 
   /** Starts the model on the GPU or the CPU. */
-  const create = (delegate: Delegate) =>
-    PoseLandmarker.createFromOptions(
+  async function create(delegate: Delegate): Promise<LoadedModel> {
+    const canvas = new OffscreenCanvas(1, 1)
+    const landmarker = await PoseLandmarker.createFromOptions(
       // The runtime has to run afresh for each attempt, and a module only runs once per address.
       { ...wasm, wasmLoaderPath: `${wasm.wasmLoaderPath}?${delegate}` },
       {
+        canvas,
         baseOptions: { modelAssetPath, delegate },
         // Follow one person from frame to frame, instead of searching each picture from scratch.
         runningMode: 'VIDEO',
@@ -59,10 +69,14 @@ export async function loadPoseLandmarker(
         outputSegmentationMasks: bodyMask,
       },
     )
+    // A canvas has one context, so this is the one the model uses.
+    const webGl = canvas.getContext('webgl2')!
+    return { landmarker, delegate, isLost: () => webGl.isContextLost() }
+  }
   try {
-    return { landmarker: await create('GPU'), delegate: 'GPU' }
+    return await create('GPU')
   } catch (gpuError) {
     console.warn('GPU delegate unavailable, falling back to CPU.', gpuError)
-    return { landmarker: await create('CPU'), delegate: 'CPU' }
+    return create('CPU')
   }
 }

@@ -1,16 +1,24 @@
 /**
  * Purpose: Analyses a whole video. This is what the Analyse button starts.
  * How it works: It starts a pose worker, reads each frame, finds the joints and collects them in a
- * Recording, timing each part on the way. The worker always stops at the end, even after an error
- * or Cancel.
+ * Recording, timing each part on the way. The screen stays on meanwhile. If the phone interrupts it
+ * anyway, it carries on from the first missing frame with a fresh worker (carryOn.ts).
  */
 import { frameCount, frameTime, type CameraView, type Recording } from '../engine/recording'
 import type { Skeleton } from '../engine/types'
 import { fromMediaPipe } from '../pose/mapping'
 import type { Delegate, ModelVariant } from '../pose/messages'
 import { PoseClient } from '../pose/poseClient'
+import { carryOn } from './carryOn'
+import { keepScreenOn } from './keepScreenOn'
 import { processFrames } from './processFrames'
 import { openVideo, type ReadMethod } from './openVideo'
+
+/**
+ * The longest video it takes, in minutes. A set lasts a minute or two. But a file can claim to last
+ * for days, and the list of all those frames would freeze the page.
+ */
+const MAX_MINUTES = 10
 
 /** What the page chooses before it starts. */
 export interface AnalyseOptions {
@@ -37,6 +45,8 @@ interface Timing {
   totalSeconds: number
   /** Frames that were the same as the one before, as far as the browser can tell. */
   repeats: number
+  /** How often it had to start again halfway, such as after the phone paused the page. */
+  interruptions: number
 }
 
 /** The result: the joints, and how long it took to find them. */
@@ -60,29 +70,45 @@ export async function analyseVideo(
   if (!width || !height || !Number.isFinite(duration)) {
     throw new Error('This video has no size or length the browser can read. Try another clip.')
   }
+  if (duration > MAX_MINUTES * 60) {
+    throw new Error(`This video is longer than ${MAX_MINUTES} minutes. Cut it down to one set.`)
+  }
 
   // What gets collected along the way.
   const started = performance.now()
   const total = frameCount(duration, fps)
+  const times = Array.from({ length: total }, (_, index) => frameTime(index, fps))
   const frames: (Skeleton | null)[] = []
   const modelTimes: number[] = []
   const readTimes: number[] = []
   let repeats = 0
-  /** When the previous frame started, to notice when the same one is read twice. */
-  let lastStart: number | null = null
+  let attempts = 0
 
-  video.pause()
-  const times = Array.from({ length: total }, (_, index) => frameTime(index, fps))
-  const source = await openVideo(video, file, times)
-  const pose = new PoseClient()
-  // Only a side view shows the edge of the back.
-  const traceBack = view === 'side'
+  /** Takes the frames that are still missing through the model. The first time, that's all of them. */
+  async function analyseRest(signal: AbortSignal, alive: () => void) {
+    attempts++
+    const first = frames.length
+    const source = await openVideo(video, file, times.slice(first))
+    if (signal.aborted) {
+      source.stop()
+      throw signal.reason
+    }
+    const pose = new PoseClient()
+    // However this ends, free the memory of the decoder and the model.
+    const release = () => {
+      source.stop()
+      pose.stop()
+    }
+    signal.addEventListener('abort', release, { once: true })
 
-  /** Loads the model, then takes every frame through it. */
-  async function run(): Promise<Delegate> {
-    const delegate = await pose.load(variant, traceBack)
+    // Only a side view shows the edge of the back.
+    const delegate = await pose.load(variant, view === 'side')
+    // Loading can take long on a slow connection. From here on, frames should keep coming.
+    alive()
+    /** When the previous frame started, to notice when the same one is read twice. */
+    let lastStart: number | null = null
     await processFrames(
-      total,
+      total - first,
       // Read one frame, and note how long that took.
       async (index) => {
         const readStarted = performance.now()
@@ -94,7 +120,9 @@ export async function analyseVideo(
       },
       // Find the joints in one frame, then show them on the page.
       async (bitmap, index) => {
-        const { landmarks, back, ms } = await pose.detect(bitmap, (index * 1000) / fps)
+        const { landmarks, back, ms } = await pose.detect(bitmap, ((first + index) * 1000) / fps)
+        // A late answer must not end up among the frames of the next attempt.
+        signal.throwIfAborted()
         // The first frame also warms the model up, so leave it out of the average.
         if (index > 0) modelTimes.push(ms)
         const skeleton = landmarks && fromMediaPipe(landmarks, width, height)
@@ -102,21 +130,18 @@ export async function analyseVideo(
           skeleton.back = back.map((point) => point && { x: point.x * width, y: point.y * height })
         }
         frames.push(skeleton)
+        alive()
         onFrame(frames.length, total, skeleton)
       },
       signal,
     )
-    return delegate
+    return { delegate, readMethod: source.method() }
   }
 
+  video.pause()
+  const letScreenSleep = keepScreenOn()
   try {
-    signal.throwIfAborted()
-    // A promise that only ever fails, as soon as Cancel is pressed.
-    const cancelled = new Promise<never>((_resolve, reject) => {
-      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-    })
-    // Whichever comes first: the finished analysis, or Cancel.
-    const delegate = await Promise.race([run(), cancelled])
+    const { delegate, readMethod } = await carryOn(analyseRest, () => frames.length, signal)
     return {
       recording: {
         clip: file.name,
@@ -131,15 +156,14 @@ export async function analyseVideo(
         delegate,
         modelMs: average(modelTimes),
         readMs: average(readTimes),
-        readMethod: source.method(),
+        readMethod,
         totalSeconds: (performance.now() - started) / 1000,
         repeats,
+        interruptions: attempts - 1,
       },
     }
   } finally {
-    // Whatever happened, free the memory of the decoder and the model, and go back to the start.
-    source.stop()
-    pose.stop()
+    letScreenSleep()
     video.currentTime = 0
   }
 }
