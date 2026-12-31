@@ -4,7 +4,7 @@
  * Runs with `pnpm test`, without a browser.
  */
 import { afterEach, expect, it, vi } from 'vitest'
-import { downloadText } from './download'
+import { downloadText, jsonNameFor } from './download'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -27,4 +27,9 @@ it('saves the text under the name, and cleans up a while later', async () => {
   expect(revoke).not.toHaveBeenCalled()
   vi.runAllTimers()
   expect(revoke).toHaveBeenCalledWith('blob:joints')
+})
+
+it('names files after their clip', () => {
+  expect(jsonNameFor('squat.01.mp4')).toBe('squat.01.json')
+  expect(jsonNameFor('squat-01.mp4', '.labels')).toBe('squat-01.labels.json')
 })

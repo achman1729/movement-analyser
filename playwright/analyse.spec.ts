@@ -8,6 +8,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { labelsFromJson } from '../src/engine/labels'
 import { recordingFromJson } from '../src/engine/recording'
 import { test } from './coverage'
 
@@ -221,6 +222,51 @@ test('removes the video', async ({ page }) => {
   await expectEmpty()
   // The same clip can be chosen again. Chrome also forgets which code ran before a refresh.
   await chooseAndRemove()
+})
+
+test('labels the reps of a clip', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const reps = page.getByRole('list', { name: 'Reps' }).getByRole('listitem')
+  await press('Label this clip')
+  await expect(page.getByRole('button', { name: 'Save labels as JSON' })).toBeDisabled()
+  await press('Deep enough')
+
+  // The label is still there after a refresh.
+  await page.reload()
+  await press('Label this clip')
+  await expect(reps).toHaveText([/Rep 1.*Deep enough/])
+
+  // The step buttons move one frame, and stop at the start.
+  await press('Frame forward')
+  await expect(page.getByText(/^0\.0[34] s$/)).toBeVisible()
+  await press('Frame back')
+  await press('Frame back')
+  await expect(page.getByText(/^0\.0[01] s$/)).toBeVisible()
+
+  // Another rep, and a change of mind about it.
+  await jumpTo(page, BOTTOM.time)
+  await expect(page.getByText(/^1\.5[01] s$/)).toBeVisible()
+  await press('Deep enough')
+  await press('Too shallow')
+  await expect(reps).toHaveText([/Rep 1.*Deep enough/, /Rep 2.*Too shallow/])
+
+  // The first one was a mistake.
+  await press('Delete rep 1')
+  await expect(reps).toHaveText([/Rep 1.*Too shallow/])
+  await jumpTo(page, 0)
+  await expect(page.getByText(/^0\.00 s$/)).toBeVisible()
+  await reps.getByRole('button').first().click()
+  await expect(page.getByText(/^1\.5[01] s$/)).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await press('Save labels as JSON')
+  const file = await download
+  expect(file.suggestedFilename()).toBe('drawn-squat-3s.labels.json')
+  const [rep] = labelsFromJson(await readFile(await file.path(), 'utf8')).reps
+  expect(rep.deep).toBe(false)
+  expect(Math.abs(rep.time - BOTTOM.time)).toBeLessThan(0.03)
 })
 
 test('says what it cannot see', async ({ page }) => {
