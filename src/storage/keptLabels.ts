@@ -6,7 +6,7 @@
  */
 import { labelsFromJson, labelsToJson, type ClipLabels } from '../engine/labels'
 
-const NONE: ClipLabels = { reps: [] }
+const NONE: ClipLabels = { reps: [], knees: [] }
 
 /** The name under which the labels of a clip are kept. */
 const keyOf = (clip: File) => `labels ${clip.size} ${clip.name}`
@@ -14,7 +14,9 @@ const keyOf = (clip: File) => `labels ${clip.size} ${clip.name}`
 /** Keeps the labels of a clip, instead of the ones before. */
 export function keepLabels(clip: File, labels: ClipLabels): void {
   try {
-    if (labels.reps.length > 0) localStorage.setItem(keyOf(clip), labelsToJson(clip.name, labels))
+    const { reps, knees } = labels
+    if (reps.length + knees.length > 0)
+      localStorage.setItem(keyOf(clip), labelsToJson(clip.name, labels))
     else localStorage.removeItem(keyOf(clip))
   } catch {
     // Nothing to do: they can still be saved as a file.
