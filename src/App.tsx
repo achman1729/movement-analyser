@@ -22,9 +22,11 @@ import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
-import { downloadText } from './ui/download'
+import { downloadText, jsonNameFor } from './ui/download'
 import { showSkeleton } from './ui/drawSkeleton'
 import { FramePanel } from './ui/FramePanel'
+import { LabelPanel } from './ui/LabelPanel'
+import { LAYER } from './ui/theme'
 import { TimingPanel } from './ui/TimingPanel'
 import { analyseVideo, type Analysis } from './video/analyseVideo'
 
@@ -52,12 +54,9 @@ type Status =
   | { step: 'done'; analysis: Analysis }
   | { step: 'failed'; message: string }
 
-/** The video and the drawing fill the same box, one on top of the other. */
-const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
-
-/** Saves the joints as a file with the clip's name, such as squat-01.json for squat-01.mp4. */
+/** Saves the joints as a file with the clip's name. */
 function saveJoints(recording: Recording) {
-  downloadText(`${recording.clip.replace(/\.[^.]+$/, '')}.json`, recordingToJson(recording))
+  downloadText(jsonNameFor(recording.clip), recordingToJson(recording))
 }
 
 export default function App() {
@@ -77,6 +76,8 @@ export default function App() {
   // What the app knows so far. `video` is the player on the page and its file, once loaded.
   const [video, setVideo] = useState<{ player: HTMLVideoElement; file: File } | null>(null)
   const [status, setStatus] = useState<Status>({ step: 'idle' })
+  // A place on top of the video, where the labels panel can let you measure a frame.
+  const [overlay, setOverlay] = useState<HTMLDivElement | null>(null)
 
   const busy = status.step === 'loading' || status.step === 'running'
   const analysis = status.step === 'done' ? status.analysis : null
@@ -316,9 +317,15 @@ export default function App() {
                 bgcolor: status.step === 'running' ? 'black' : undefined,
               }}
             />
+            <Box ref={setOverlay} sx={{ ...LAYER, pointerEvents: 'none' }} />
           </Box>
         ) : (
           <Typography color="textSecondary">Choose a video of a set to start.</Typography>
+        )}
+
+        {/* Each clip gets a panel of its own, with its own labels. */}
+        {video && !busy && overlay && (
+          <LabelPanel key={clip?.url} clip={video.file} player={video.player} overlay={overlay} />
         )}
 
         {/* The results: the frame on screen, how long it all took, and the file to keep. */}

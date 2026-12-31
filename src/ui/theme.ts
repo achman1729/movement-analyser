@@ -15,3 +15,6 @@ export const theme = createTheme({
     button: { textTransform: 'none' },
   },
 })
+
+/** Things with this style fill the same box, one on top of the other. */
+export const LAYER = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const

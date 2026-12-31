@@ -8,6 +8,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { labelsFromJson } from '../src/engine/labels'
+import { KNEE_OFFSET } from '../src/engine/correctKnee'
 import { recordingFromJson } from '../src/engine/recording'
 import { test } from './coverage'
 
@@ -92,7 +94,8 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   expect(await isDrawn(page), 'skeleton drawn over the video').toBe(true)
   const angles = await page.getByText('Near side').textContent()
   const knee = Number(/knee (\d+)°/.exec(angles ?? '')?.[1])
-  expect(Math.abs(knee - BOTTOM.knee)).toBeLessThan(5)
+  // The app corrects what the model gets wrong on real people. A drawing doesn't need that.
+  expect(Math.abs(knee + KNEE_OFFSET - BOTTOM.knee)).toBeLessThan(5)
 
   // The chart shows the same angle there, and a click takes the video to another moment.
   const chart = page.getByRole('region', { name: 'Angles' })
@@ -221,6 +224,107 @@ test('removes the video', async ({ page }) => {
   await expectEmpty()
   // The same clip can be chosen again. Chrome also forgets which code ran before a refresh.
   await chooseAndRemove()
+})
+
+test('labels the reps of a clip', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const reps = page.getByRole('list', { name: 'Reps' }).getByRole('listitem')
+  await press('Label this clip')
+  await expect(page.getByRole('button', { name: 'Save labels as JSON' })).toBeDisabled()
+  await press('Deep enough')
+
+  // The label is still there after a refresh.
+  await page.reload()
+  await press('Label this clip')
+  await expect(reps).toHaveText([/Rep 1.*Deep enough/])
+
+  // The step buttons move one frame, and stop at the start.
+  await press('Frame forward')
+  await expect(page.getByText(/^0\.0[34] s$/)).toBeVisible()
+  await press('Frame back')
+  await press('Frame back')
+  await expect(page.getByText(/^0\.0[01] s$/)).toBeVisible()
+
+  // Another rep, and a change of mind about it.
+  await jumpTo(page, BOTTOM.time)
+  await expect(page.getByText(/^1\.5[01] s$/)).toBeVisible()
+  await press('Deep enough')
+  await press('Too shallow')
+  await expect(reps).toHaveText([/Rep 1.*Deep enough/, /Rep 2.*Too shallow/])
+
+  // The first one was a mistake.
+  await press('Delete rep 1')
+  await expect(reps).toHaveText([/Rep 1.*Too shallow/])
+  await jumpTo(page, 0)
+  await expect(page.getByText(/^0\.00 s$/)).toBeVisible()
+  await reps.getByRole('button').first().click()
+  await expect(page.getByText(/^1\.5[01] s$/)).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await press('Save labels as JSON')
+  const file = await download
+  expect(file.suggestedFilename()).toBe('drawn-squat-3s.labels.json')
+  const [rep] = labelsFromJson(await readFile(await file.path(), 'utf8')).reps
+  expect(rep.deep).toBe(false)
+  expect(Math.abs(rep.time - BOTTOM.time)).toBeLessThan(0.03)
+})
+
+test('measures the knee by hand', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await page.getByRole('button', { name: 'Label this clip' }).click()
+  await jumpTo(page, BOTTOM.time)
+  await expect(page.getByText(/^1\.5[01] s$/)).toBeVisible()
+
+  const measure = page.getByRole('button', { name: 'Measure the knee' })
+  const picture = page.getByRole('img', { name: 'Frame to measure' })
+  const knees = page.getByRole('list', { name: 'Knees' }).getByRole('listitem')
+
+  // Opening it by mistake changes nothing.
+  await measure.click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(picture).toBeHidden()
+
+  /** Presses a point of the video, given in its own 540 by 960 pixels, and drags it if asked. */
+  async function press(x: number, y: number, dx = 0, dy = 0) {
+    const box = await picture.boundingBox()
+    if (!box) throw new Error('There is no picture to measure.')
+    const scale = box.width / 540
+    await page.mouse.move(box.x + x * scale, box.y + y * scale)
+    await page.mouse.down()
+    if (dx || dy) await page.mouse.move(box.x + (x + dx) * scale, box.y + (y + dy) * scale)
+    await page.mouse.up()
+  }
+
+  // Two arms at a right angle. Then the ankle moves, pressed from a distance.
+  await measure.click()
+  await expect(page.getByRole('status')).toContainText('Press the hip')
+  await press(150, 600)
+  await press(350, 600)
+  await expect(page.getByRole('status')).toContainText('Press the ankle bone')
+  await press(350, 800)
+  await expect(page.getByRole('button', { name: 'Keep 90°' })).toBeVisible()
+  await press(400, 850, -200, 0)
+  await page.getByRole('button', { name: 'Keep 45°' }).click()
+  await expect(picture).toBeHidden()
+  await expect(knees).toHaveText([/Knee 1 · 1\.5[01] s45°/])
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save labels as JSON' }).click()
+  const text = await readFile(await (await download).path(), 'utf8')
+  const [{ hip, knee, ankle }] = labelsFromJson(text).knees
+  for (const [point, x, y] of [
+    [hip, 150, 600],
+    [knee, 350, 600],
+    [ankle, 150, 800],
+  ] as const) {
+    expect(Math.hypot(point.x - x, point.y - y)).toBeLessThan(2)
+  }
+
+  await page.getByRole('button', { name: 'Delete knee 1' }).click()
+  await expect(knees).toHaveCount(0)
 })
 
 test('says what it cannot see', async ({ page }) => {
