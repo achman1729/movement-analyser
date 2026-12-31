@@ -102,7 +102,7 @@ Six checks make up v1, with a seventh, back rounding, on trial. Every threshold 
 
 Each check is a small pure function with its threshold in one config file, so tuning never touches the engine. Depth has three levels:
 
-- **Too shallow:** the hip is clearly higher than the knee.
+- **Too shallow:** at least halfway down, but not close enough. A dip that stops above halfway doesn’t count as a squat.
 - **Close enough:** the thigh is parallel to the ground.
 - **Deep enough:** the top of the thigh at the hip is below the top of the knee, as in competitions.
 
