@@ -7,7 +7,7 @@
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { recordingFromJson } from '../src/engine/recording'
 import { test } from './coverage'
 
@@ -43,6 +43,15 @@ const jumpTo = (page: Page, time: number) =>
   page.locator('video').evaluate((video: HTMLVideoElement, to) => {
     video.currentTime = to
   }, time)
+
+/** Clicks the chart at a share of its width, from 0 on the left to 1 on the right. */
+async function clickChart(chart: Locator, share: number) {
+  await chart.scrollIntoViewIfNeeded()
+  // The horizontal lines behind the angles run from the start of the video to its end.
+  const line = await chart.locator('.MuiChartsGrid-horizontalLine').first().boundingBox()
+  if (!line) throw new Error('The chart is empty.')
+  await chart.page().mouse.click(line.x + share * line.width, line.y - 40)
+}
 
 /** Plays for a second, then pauses. Notes each frame number on the page, and where the video stopped. */
 const replay = (page: Page) =>
@@ -85,6 +94,14 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   const knee = Number(/knee (\d+)°/.exec(angles ?? '')?.[1])
   expect(Math.abs(knee - BOTTOM.knee)).toBeLessThan(5)
 
+  // The chart shows the same angle there, and a click takes the video to another moment.
+  const chart = page.getByRole('region', { name: 'Angles' })
+  await clickChart(chart, 0.2)
+  await expect(page.getByText(`Frame ${BOTTOM.frame} of`)).toBeHidden()
+  const early = await page.locator('video').evaluate((video: HTMLVideoElement) => video.currentTime)
+  expect(Math.abs(early - 0.2 * 3)).toBeLessThan(0.1)
+  await expect(page.getByRole('tooltip')).toContainText('Knee')
+
   // The skeleton follows the replay: frame after frame while it plays, and the right one on pause.
   await jumpTo(page, 0)
   await expect(page.getByText(`Frame 1 of ${FRAMES}`)).toBeVisible()
@@ -103,6 +120,7 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   const { frames, ...details } = recordingFromJson(await readFile(await file.path(), 'utf8'))
   expect(details).toEqual({
     clip: 'drawn-squat-3s.mp4',
+    exercise: 'squat',
     view: 'side',
     model: 'mediapipe-full',
     fps: 30,
@@ -215,6 +233,10 @@ test('says what it cannot see', async ({ page }) => {
   await jumpTo(page, 0.95)
   await expect(page.getByText('No person found in this frame.')).toBeVisible()
   expect(await isDrawn(page), 'skeleton without a person').toBe(false)
+
+  // The chart says what is missing too.
+  await clickChart(page.getByRole('region', { name: 'Angles' }), 0.2)
+  await expect(page.getByRole('tooltip')).toContainText('not visible')
 })
 
 test('suggests 30 frames per second for a clip that has no more', async ({ page }) => {

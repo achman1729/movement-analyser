@@ -65,6 +65,7 @@ describe('traceBack', () => {
 describe('the back line in a recording file', () => {
   const recording: Recording = {
     clip: 'squat-01.mp4',
+    exercise: 'squat',
     view: 'side',
     model: 'mediapipe-full',
     fps: 30,

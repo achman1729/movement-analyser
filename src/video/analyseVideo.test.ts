@@ -69,6 +69,7 @@ describe('analyseVideo', () => {
     const skeleton = { nose: { x: 50, y: 100, visibility: 1 } }
     expect(recording).toEqual({
       clip: 'squat.mp4',
+      exercise: 'squat',
       view: 'side',
       model: 'mediapipe-full',
       fps: 10,

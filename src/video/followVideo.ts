@@ -1,5 +1,6 @@
 /**
- * Purpose: Tells the page which moment of the video is showing, so the skeleton can keep up.
+ * Purpose: Tells the page which moment of the video is showing, so the skeleton can keep up, and
+ * moves the video to another one.
  * How it works: The browser can call back when it shows a picture, but only once per request, so
  * this asks again each time. It also listens for seeking, because some browsers stay silent while
  * the video is paused.
@@ -24,4 +25,9 @@ export function followVideo(video: HTMLVideoElement, onTime: (time: number) => v
     video.cancelVideoFrameCallback(request)
     video.removeEventListener('seeked', onSeeked)
   }
+}
+
+/** Moves the video to a moment, in seconds. */
+export function jumpTo(video: HTMLVideoElement, time: number): void {
+  video.currentTime = time
 }

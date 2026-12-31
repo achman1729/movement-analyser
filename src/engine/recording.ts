@@ -6,6 +6,9 @@
  */
 import { JOINT_NAMES, type JointName, type Skeleton } from './types'
 
+/** The exercise in the video. The squat is the only one so far. */
+export type Exercise = 'squat'
+
 /** Which side of the lifter the camera filmed. */
 export type CameraView = 'side' | 'front' | 'back'
 
@@ -13,6 +16,7 @@ export type CameraView = 'side' | 'front' | 'back'
 export interface Recording {
   /** File name of the video. */
   clip: string
+  exercise: Exercise
   view: CameraView
   /** The pose model that found the joints, such as "mediapipe-full". */
   model: string
@@ -50,9 +54,11 @@ type SavedJoint = [x: number, y: number, visibility: number]
 type SavedPoint = [x: number, y: number]
 
 /** A recording as saved to a file. Joints are listed once, then each frame holds them in that order. */
-interface RecordingFile extends Omit<Recording, 'frames'> {
+interface RecordingFile extends Omit<Recording, 'exercise' | 'frames'> {
   format: 'movement-analyser-recording'
   version: 1
+  /** Older files don't have it. They are all squats. */
+  exercise?: Exercise
   joints: JointName[]
   frames: ((SavedJoint | null)[] | null)[]
   /** Each frame's back line. Older files don't have it. */
@@ -96,7 +102,7 @@ export function recordingFromJson(text: string): Recording {
   if (file.format !== 'movement-analyser-recording' || file.version !== 1) {
     throw new Error('This file is not a movement analyser recording.')
   }
-  const { clip, view, model, fps, width, height, joints } = file
+  const { clip, exercise = 'squat', view, model, fps, width, height, joints } = file
   const frames = file.frames.map((saved, index) => {
     if (!saved) return null
     // Give each list of numbers its joint name back.
@@ -109,5 +115,5 @@ export function recordingFromJson(text: string): Recording {
     if (back) skeleton.back = back.map((point) => point && { x: point[0], y: point[1] })
     return skeleton
   })
-  return { clip, view, model, fps, width, height, frames }
+  return { clip, exercise, view, model, fps, width, height, frames }
 }
