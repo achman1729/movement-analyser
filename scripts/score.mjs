@@ -1,15 +1,16 @@
 /**
  * Purpose: Scores the app against your own labels, with one line for each clip: `pnpm score`.
- * How it works: It looks in the folder "clips", or the one you name, for files that end in
- * .labels.json, each with the joints of the same clip next to it. The app saves both. Git ignores
- * the folder "clips", so your files stay on your computer. The scoring is in src/engine/score.ts.
+ * How it works: It looks in the folder "clips" for files that end in .labels.json, each with the
+ * joints of the same clip next to it. The app saves both. Git ignores that folder, so your files
+ * stay on your computer. The scoring is in src/engine/score.ts.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runnerImport } from 'vite'
 
 const ENDING = '.labels.json'
-const folder = process.argv[2] ?? 'clips'
+/** Always this folder. A folder from the command line could point anywhere on the computer. */
+const FOLDER = 'clips'
 
 /** Loads a file of the app itself. Vite turns its TypeScript into something Node can run. */
 const load = async (file) => (await runnerImport(`./src/engine/${file}`)).module
@@ -17,11 +18,11 @@ const { labelsFromJson } = await load('labels.ts')
 const { recordingFromJson } = await load('recording.ts')
 const { scoreClip } = await load('score.ts')
 
-const names = readdirSync(folder).filter((name) => name.endsWith(ENDING))
-if (names.length === 0) throw new Error(`There is no file that ends in ${ENDING} in ${folder}.`)
+const names = readdirSync(FOLDER).filter((name) => name.endsWith(ENDING))
+if (names.length === 0) throw new Error(`There is no file that ends in ${ENDING} in ${FOLDER}.`)
 
 const scores = names.map((name) => {
-  const read = (file) => readFileSync(join(folder, file), 'utf8')
+  const read = (file) => readFileSync(join(FOLDER, file), 'utf8')
   const clip = name.slice(0, -ENDING.length)
   const recording = recordingFromJson(read(`${clip}.json`))
   return { clip, ...scoreClip(recording, labelsFromJson(read(name))) }
