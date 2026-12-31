@@ -3,7 +3,7 @@
  * How it works: It judges thighs around both limits. Runs with `pnpm test`, without a browser.
  */
 import { expect, it } from 'vitest'
-import { judgeDepth } from './depth'
+import { isSquat, judgeDepth } from './depth'
 
 it.each([
   [30, 'shallow'],
@@ -15,4 +15,9 @@ it.each([
   [-20, 'deep'],
 ])('calls a thigh at %d degrees %s', (thigh, depth) => {
   expect(judgeDepth(thigh)).toBe(depth)
+})
+
+it('only counts a squat from halfway down', () => {
+  expect(isSquat(33)).toBe(true)
+  expect(isSquat(33.1)).toBe(false)
 })

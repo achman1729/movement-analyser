@@ -55,6 +55,17 @@ describe('measureReps', () => {
     ])
   })
 
+  it('leaves out a dip that stops above halfway', () => {
+    const set = setOf(squat())
+    const thighs = (thigh: number | null) => ({
+      ...set,
+      angles: { ...set.angles, thigh: HEIGHTS.map(() => thigh) },
+    })
+    expect(measureReps(thighs(50), 10)).toEqual([])
+    expect(measureReps(thighs(20), 10)).toHaveLength(1)
+    expect(measureReps(thighs(null), 10)).toHaveLength(1)
+  })
+
   it('calls forward the same for someone facing left', () => {
     expect(measureReps(setOf(squat(-1)), 10)[0].drift).toBe(0.25)
   })

@@ -7,7 +7,7 @@
  */
 
 /**
- * - shallow: the hip is clearly higher than the knee.
+ * - shallow: past halfway down, but not yet close enough.
  * - close: the thigh is parallel to the ground.
  * - deep: the top of the thigh at the hip is lower than the top of the knee, as in competitions.
  */
@@ -27,6 +27,15 @@ export const DEPTHS: [Depth, string][] = [
 const CLOSE_LIMIT = 8
 /** From here down, the top of the thigh is lower than the knee: -1.0° was judged deep, 0.2° not. */
 const DEEP_LIMIT = -0.5
+
+/**
+ * The angle of the thigh halfway down. A dip that stops above it isn't a squat. In the three frames
+ * that were picked as halfway by eye, the app measured 30° to 33°.
+ */
+const HALFWAY = 33
+
+/** Whether the thigh got at least halfway down. */
+export const isSquat = (thigh: number) => thigh <= HALFWAY
 
 /** The depth of a rep, from the angle of the thigh in its lowest frame. */
 export function judgeDepth(thigh: number): Depth {

@@ -45,6 +45,10 @@ describe('findReps', () => {
     expect(findReps(lifter([100, 70, 55, 60, 50, 70, 100]), 'left')[0].bottom).toBe(4)
   })
 
+  it('finds a shallow rep in a deep set', () => {
+    expect(count([...STAND, ...SQUAT, ...STAND, 90, 78, 90, ...STAND])).toBe(2)
+  })
+
   it('ignores the small dips of walking to and from the rack', () => {
     const walk = [100, 94, 99, 93, 100]
     expect(count([...walk, ...SQUAT, ...walk])).toBe(1)

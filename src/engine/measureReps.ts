@@ -6,6 +6,7 @@
  * in for it, because the bar rests there.
  */
 import type { SetAngles } from './angles'
+import { isSquat } from './depth'
 import { findReps, type Rep } from './reps'
 
 /** Everything measured in one rep. Null where a joint couldn't be seen. */
@@ -72,10 +73,15 @@ function findDrift({ joints, side }: SetAngles, { start, end }: Rep): number | n
   return drift
 }
 
-/** Finds the reps of a set and measures each of them. */
+/** Finds the reps of a set that went at least halfway down, and measures each of them. */
 export function measureReps(set: SetAngles, fps: number): RepMeasures[] {
   const { knee, thigh, torso } = set.angles
-  return findReps(set.joints, set.side).map((rep) => {
+  const reps = findReps(set.joints, set.side).filter(({ bottom }) => {
+    const lowest = thigh[bottom]
+    // A knee that was hidden at the bottom says nothing about the depth, so the rep stays.
+    return lowest === null || isSquat(lowest)
+  })
+  return reps.map((rep) => {
     const [from, to] = findPause(set, rep)
     const leans = torso.slice(rep.start, rep.end + 1).filter((lean) => lean !== null)
     return {

@@ -106,7 +106,7 @@ function LabelTools({ clip, player, overlay }: Readonly<LabelPanelProps>) {
       <Typography variant="body2" color="textSecondary">
         Pause at the bottom of each rep, then judge it yourself. Close enough: your thigh is
         parallel to the ground. Deep enough: the top of your thigh at the hip is lower than the top
-        of your knee. Too shallow: your hip is clearly higher than your knee.
+        of your knee. Too shallow: you got at least halfway down, but not close enough.
       </Typography>
       <FrameSteps player={player} time={time} />
       <Stack direction="row" spacing={1}>

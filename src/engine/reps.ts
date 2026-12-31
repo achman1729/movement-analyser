@@ -19,8 +19,11 @@ export interface Rep {
   end: number
 }
 
-/** Below this height, on the scale from 0 to 1, the lifter is on the way down. */
-const DOWN = 0.5
+/**
+ * Below this height, on the scale from 0 to 1, the lifter is on the way down. It's a bit above halfway,
+ * so a shallow rep in a deep set isn't missed. measureReps leaves out what stopped above halfway.
+ */
+const DOWN = 0.6
 /** And above this one, standing again. */
 const UP = 0.75
 
