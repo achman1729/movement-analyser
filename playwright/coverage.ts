@@ -2,10 +2,18 @@
  * Purpose: Measures which code of the page the browser tests run, and fails them below 100%.
  * How it works: Chrome keeps track of the code it runs. After each test, that record goes into one
  * report. The report covers the files the unit tests leave out, because those need a real browser
- * (vite.config.ts names them). So together the two kinds of tests cover the whole app.
+ * (vite.config.ts names them). So together the two kinds of tests cover the whole app. A new file that
+ * the page never loads leaves no trace in Chrome, so those are looked for in the source folder.
  */
+import { globSync } from 'node:fs'
+import { join } from 'node:path'
 import { test as base } from '@playwright/test'
 import { CoverageReport } from 'monocart-coverage-reports'
+
+/** Every file the unit tests leave out. */
+const files = globSync('src/**/*.{tsx,jsx,js,mjs,cjs,mts,cts}', {
+  cwd: join(import.meta.dirname, '..'),
+}).concat('src/ui/theme.ts')
 
 const report = new CoverageReport({
   name: 'Browser tests',
@@ -14,7 +22,7 @@ const report = new CoverageReport({
   // SonarQube reads the lcov file. The other two are for people.
   reports: ['v8', 'lcovonly', 'console-details'],
   entryFilter: (entry) => entry.url.includes('/assets/'),
-  sourceFilter: (path) => path.startsWith('src/') && /\.tsx$|theme\.ts$/.test(path),
+  sourceFilter: (path) => files.includes(path),
   // The browser sees files from the build folder. Name them from the project folder instead.
   sourcePath: (path) => path.replace(/^.*?(?=src\/)/, ''),
 })
@@ -37,6 +45,11 @@ export async function startCoverage() {
   // Playwright runs what this gives back once all tests are done.
   return async () => {
     const results = await report.generate()
+    const loaded = results?.files.map(({ sourcePath }) => sourcePath)
+    const missing = files.filter((file) => !loaded?.includes(file))
+    if (missing.length > 0) {
+      throw new Error(`The browser tests never load ${missing.join(', ')}.`)
+    }
     const { statements, branches, functions, lines } = results?.summary ?? {}
     for (const part of [statements, branches, functions, lines]) {
       if (part?.pct !== 100) {
