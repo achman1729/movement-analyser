@@ -301,7 +301,7 @@ test('measures the knee by hand', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Press the hip')
   await press(150, 600)
   await press(350, 600)
-  await expect(page.getByRole('status')).toContainText('Press the bump of the ankle')
+  await expect(page.getByRole('status')).toContainText('Press the ankle bone')
   await press(350, 800)
   await expect(page.getByRole('button', { name: 'Keep 90°' })).toBeVisible()
   await press(400, 850, -200, 0)

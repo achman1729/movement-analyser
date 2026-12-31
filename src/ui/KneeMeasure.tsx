@@ -13,9 +13,9 @@ import { LAYER } from './theme'
 
 /** What to press, in this order. */
 const PROMPTS = [
-  'Press the hip: the bony bump at the side.',
+  'Press the hip: the bone you can feel at the side.',
   'Press the middle of the knee.',
-  'Press the bump of the ankle.',
+  'Press the ankle bone that sticks out.',
 ]
 
 interface KneeMeasureProps {
