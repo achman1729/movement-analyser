@@ -92,7 +92,7 @@ Six checks make up v1, with a seventh, back rounding, on trial. Every threshold 
 
 | Check | What it measures | Flag when (starting threshold) |
 | --- | --- | --- |
-| Depth | Thigh angle (hip–knee line against horizontal) at the bottom | Hip stays above knee height (thigh angle above 0°) |
+| Depth | Thigh angle (hip–knee line against horizontal) at the bottom | Too shallow: thigh angle more than 5° above level |
 | Depth consistency | Bottom thigh angle across the set | Spread between reps is over 8° |
 | Hips rising first | Torso lean during the first third of the ascent | Lean grows by more than 10° |
 | Bar drift | Shoulder position (the bar’s stand-in) over mid-foot, against where the rep started | Moves more than 35% of foot length forwards or back |
@@ -100,7 +100,13 @@ Six checks make up v1, with a seventh, back rounding, on trial. Every threshold 
 | Slowing reps | Ascent time against rep 1 | Takes 40% longer than rep 1 |
 | Back rounding (trial) | Bend of your lower back at the bottom, from the lower half of the back line | Rounds 10° more than in your flat-back set |
 
-Each check is a small pure function with its threshold in one config file, so tuning never touches the engine. You choose the depth for each video: **parallel**, which is the thigh line above, or **competition**, where the top of the thigh at the hip is below the top of the knee. Competition depth is a little lower, and its limit comes from reps you have judged by that rule.
+Each check is a small pure function with its threshold in one config file, so tuning never touches the engine. Depth has three levels:
+
+- **Too shallow:** the hip is clearly higher than the knee.
+- **Close enough:** the thigh is parallel to the ground.
+- **Deep enough:** the top of the thigh at the hip is below the top of the knee, as in competitions.
+
+The two limits between them come from reps you have judged yourself.
 
 Back rounding is on trial, because the pose model has no spine points. The check reads the lower half of the back line instead, the part that plates on the bar don’t hide. A loose shirt can still mislead it.
 
@@ -373,7 +379,10 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 4: Score the app**
 
   Write the evaluation script that scores the engine against your labels.
-- [ ] **Feature 5: Film the rest of the library**
+- [ ] **Feature 5: Label the depth in three levels**
+
+  Too shallow, close enough or deep enough, in the label panel and in the score.
+- [ ] **Feature 6: Film the rest of the library**
 
   Film and label 10 normal sets, 5 deliberate-fault sets and 5 bad-condition sets.
 
@@ -381,7 +390,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 - [ ] **Feature 1: Write the squat profile**
 
-  For the side view: joints, rep signal, the six checks and their thresholds. Add a setting for the depth, parallel or competition. Score the depth against labels judged by the competition rule, and say so in the label panel.
+  For the side view: joints, rep signal, the six checks and their thresholds. Tell each rep’s depth in the three levels.
 - [ ] **Feature 2: Show flags and a summary**
 
   Each flag jumps the video to the right moment, and a card sums up the set.
