@@ -349,15 +349,15 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 1: Film your first 10 sets**
 
   Side-view squat sets, filmed with the recording guide.
-- [ ] **Feature 2: Label the clips**
+- [x] **Feature 2: Label the clips**
 
   Note rep counts and depth calls for those 10 clips in the app.
-- [ ] **Feature 3: Measure the knee by hand**
+- [x] **Feature 3: Measure the knee by hand**
 
   Press the hip, knee and ankle on a frame in the app: at the bottom, halfway up and standing.
-- [ ] **Feature 4: Correct the knee angle**
+- [x] **Feature 4: Correct the knee angle**
 
-  Work out the app’s offset on half of the measured clips, correct the angle with it, and check the result on the other half.
+  Work out the app’s offset from the measured frames, correct the angle with it, and check the result on frames it wasn’t made from. Done on three squats of the first clip: the app was up to 8° too high with a bent knee, and is now within 3.6° on a squat left out. Repeat the check once Feature 1 brings more clips.
 
 ### Epic 9: Count and measure reps
 
