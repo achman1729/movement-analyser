@@ -116,6 +116,16 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   // The browser can stop between two pictures, so allow one frame of difference.
   expect(Math.abs(shown[shown.length - 1] - (time * 30 + 1))).toBeLessThan(2)
 
+  // Pressing a rep takes the video to its bottom, and the slider can move it frame by frame.
+  const reps = page.getByRole('region', { name: 'Reps' })
+  await expect(reps.getByRole('row', { name: 'Rep 1' })).toContainText(/\d° below.*\d s/)
+  await reps.getByRole('button', { name: 'Rep 1' }).click()
+  const slider = reps.getByRole('slider', { name: 'Moment in the video' })
+  await expect(slider).toHaveAttribute('aria-valuetext', '1.5 seconds')
+  const atBottom = Number(await slider.inputValue())
+  await slider.press('ArrowRight')
+  await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeVisible()
+
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save joints as JSON' }).click()
