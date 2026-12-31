@@ -100,7 +100,7 @@ Six checks make up v1, with a seventh, back rounding, on trial. Every threshold 
 | Slowing reps | Ascent time against rep 1 | Takes 40% longer than rep 1 |
 | Back rounding (trial) | Bend of your lower back at the bottom, from the lower half of the back line | Rounds 10° more than in your flat-back set |
 
-Each check is a small pure function with its threshold in one config file, so tuning never touches the engine. Competition depth (hip crease below the top of the knee) sits slightly below this thigh line, so set your own target from reps you have judged.
+Each check is a small pure function with its threshold in one config file, so tuning never touches the engine. You choose the depth for each video: **parallel**, which is the thigh line above, or **competition**, where the top of the thigh at the hip is below the top of the knee. Competition depth is a little lower, and its limit comes from reps you have judged by that rule.
 
 Back rounding is on trial, because the pose model has no spine points. The check reads the lower half of the back line instead, the part that plates on the bar don’t hide. A loose shirt can still mislead it.
 
@@ -381,7 +381,7 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 - [ ] **Feature 1: Write the squat profile**
 
-  For the side view: joints, rep signal, the six checks and their thresholds.
+  For the side view: joints, rep signal, the six checks and their thresholds. Add a setting for the depth, parallel or competition. Score the depth against labels judged by the competition rule, and say so in the label panel.
 - [ ] **Feature 2: Show flags and a summary**
 
   Each flag jumps the video to the right moment, and a card sums up the set.
