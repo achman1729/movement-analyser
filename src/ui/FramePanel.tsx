@@ -9,6 +9,7 @@ import { Paper, Typography } from '@mui/material'
 import { lazy, type RefObject, Suspense, useEffect, useMemo, useState } from 'react'
 import { ANGLE_LABELS, ANGLE_NAMES, measureAngles, type AngleName } from '../engine/angles'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
+import { findReps } from '../engine/reps'
 import { followVideo } from '../video/followVideo'
 import { showSkeleton } from './drawSkeleton'
 
@@ -33,7 +34,8 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
   // The frame on screen.
   const [index, setIndex] = useState(0)
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
-  const { side, angles } = useMemo(() => measureAngles(frames, fps), [frames, fps])
+  const { side, joints, angles } = useMemo(() => measureAngles(frames, fps), [frames, fps])
+  const reps = useMemo(() => findReps(joints, side), [joints, side])
 
   useEffect(
     () =>
@@ -48,6 +50,9 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
   return (
     <>
       <Paper component="section" variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2">
+          {reps.length === 1 ? '1 rep' : `${reps.length} reps`}
+        </Typography>
         <Typography>
           Frame {index + 1} of {frames.length} · {frameTime(index, fps).toFixed(2)} s
         </Typography>

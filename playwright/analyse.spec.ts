@@ -87,6 +87,7 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   await expect(page.getByRole('row', { name: 'Reading the video' })).toContainText('in one go')
   await expect(page.getByRole('row', { name: 'Frames read' })).toContainText(`${FRAMES}`)
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
+  await expect(page.getByRole('heading', { name: '1 rep', exact: true })).toBeVisible()
 
   // Jump to the bottom of the squat.
   await jumpTo(page, BOTTOM.time)
@@ -331,6 +332,7 @@ test('says what it cannot see', async ({ page }) => {
   await startAnalysis(page, UPPER_BODY, 'lite')
   await waitForResult(page)
   await expect(page.getByText('many were read twice')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '0 reps' })).toBeVisible()
 
   await jumpTo(page, 0.2)
   await expect(page.getByText('knee not visible')).toBeVisible()
