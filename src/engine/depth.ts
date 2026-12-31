@@ -2,8 +2,8 @@
  * Purpose: The three levels of depth for a squat, and which of them the app gives to a rep.
  * How it works: The app knows the angle of the line from hip to knee. The rule of powerlifting is
  * about the top of the thigh instead. A thigh is thicker at the hip than at the knee, so that line
- * has to go a bit below level before the top of the thigh does. The two limits are first guesses,
- * until there are enough reps that you judged yourself.
+ * has to go a bit below level before the top of the thigh does. The limits come from 22 reps of one
+ * clip, judged by eye. That is little, so check them again when more clips are labelled.
  */
 
 /**
@@ -20,10 +20,13 @@ export const DEPTHS: [Depth, string][] = [
   ['deep', 'Deep enough'],
 ]
 
-/** Up to this many degrees above level, a thigh counts as parallel. */
-const CLOSE_LIMIT = 5
-/** From this many degrees on, below level, the top of the thigh is lower than the knee. */
-const DEEP_LIMIT = -5
+/**
+ * Up to this many degrees above level, a thigh counts as parallel. Reps up to 6° were judged close
+ * enough. None were too shallow, so where that starts is still a guess.
+ */
+const CLOSE_LIMIT = 8
+/** From here down, the top of the thigh is lower than the knee: -1.0° was judged deep, 0.2° not. */
+const DEEP_LIMIT = -0.5
 
 /** The depth of a rep, from the angle of the thigh in its lowest frame. */
 export function judgeDepth(thigh: number): Depth {

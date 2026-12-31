@@ -7,11 +7,11 @@ import { judgeDepth } from './depth'
 
 it.each([
   [30, 'shallow'],
-  [5.1, 'shallow'],
-  [5, 'close'],
+  [8.1, 'shallow'],
+  [8, 'close'],
   [0, 'close'],
-  [-4.9, 'close'],
-  [-5, 'deep'],
+  [-0.4, 'close'],
+  [-0.5, 'deep'],
   [-20, 'deep'],
 ])('calls a thigh at %d degrees %s', (thigh, depth) => {
   expect(judgeDepth(thigh)).toBe(depth)
