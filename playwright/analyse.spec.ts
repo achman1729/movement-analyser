@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { labelsFromJson } from '../src/engine/labels'
+import { KNEE_OFFSET } from '../src/engine/correctKnee'
 import { recordingFromJson } from '../src/engine/recording'
 import { test } from './coverage'
 
@@ -93,7 +94,8 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   expect(await isDrawn(page), 'skeleton drawn over the video').toBe(true)
   const angles = await page.getByText('Near side').textContent()
   const knee = Number(/knee (\d+)°/.exec(angles ?? '')?.[1])
-  expect(Math.abs(knee - BOTTOM.knee)).toBeLessThan(5)
+  // The app corrects what the model gets wrong on real people. A drawing doesn't need that.
+  expect(Math.abs(knee + KNEE_OFFSET - BOTTOM.knee)).toBeLessThan(5)
 
   // The chart shows the same angle there, and a click takes the video to another moment.
   const chart = page.getByRole('region', { name: 'Angles' })

@@ -5,6 +5,7 @@
  * joint that is hard to see is missing, and gives null instead of a wrong number.
  */
 import { cleanFrames } from './clean'
+import { correctKnee } from './correctKnee'
 import { angleDeg } from './geometry'
 import type { Joint, Skeleton } from './types'
 
@@ -34,7 +35,7 @@ export const ANGLE_NAMES = ['knee', 'hip', 'thigh', 'torso', 'shin'] as const
 
 /**
  * One of the angles, in degrees:
- * - knee: between hip and ankle. About 180 when standing tall.
+ * - knee: between hip and ankle, corrected (correctKnee.ts). About 180 when standing tall.
  * - hip: between shoulder and knee. About 180 when standing tall.
  * - thigh: the line from hip to knee against the horizontal. 90 when standing, 0 when the hip is as
  *   low as the knee, and below 0 when it's lower.
@@ -97,7 +98,8 @@ export function measureAngles(frames: (Skeleton | null)[], fps: number): SetAngl
     const hip = skeleton?.[`${side}Hip` as const]
     const knee = skeleton?.[`${side}Knee` as const]
     const ankle = skeleton?.[`${side}Ankle` as const]
-    angles.knee.push(angleAt(hip, knee, ankle))
+    const bend = angleAt(hip, knee, ankle)
+    angles.knee.push(bend === null ? null : correctKnee(bend))
     angles.hip.push(angleAt(shoulder, hip, knee))
     // y runs down, so a hip above the knee has the smaller y.
     angles.thigh.push(hip && knee ? direction(Math.abs(knee.x - hip.x), knee.y - hip.y) : null)
