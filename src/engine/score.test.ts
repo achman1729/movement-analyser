@@ -31,7 +31,7 @@ const rightAngle: KneeLabel = {
 
 describe('scoreClip', () => {
   it('is all right when the labels agree', () => {
-    expect(score([{ time: 1.5, deep: true }])).toEqual({
+    expect(score([{ time: 1.5, depth: 'close' }])).toEqual({
       found: 1,
       marked: 1,
       repsRight: true,
@@ -42,21 +42,21 @@ describe('scoreClip', () => {
   })
 
   it('sees a different verdict on the depth', () => {
-    expect(score([{ time: 1.5, deep: false }])).toMatchObject({ depthRight: 0, depthKnown: 1 })
+    expect(score([{ time: 1.5, depth: 'deep' }])).toMatchObject({ depthRight: 0, depthKnown: 1 })
   })
 
   it('sees a rep that the app missed, or found for nothing', () => {
     expect(score([])).toMatchObject({ found: 1, marked: 0, repsRight: false })
     // The right number of reps, but not at the right moment.
-    expect(score([{ time: 0, deep: true }])).toMatchObject({ repsRight: false, depthKnown: 0 })
+    expect(score([{ time: 0, depth: 'close' }])).toMatchObject({ repsRight: false, depthKnown: 0 })
     // Two marks in one rep: the second one belongs to a rep that wasn't found.
-    const twice = [1.2, 1.8].map((time) => ({ time, deep: true }))
+    const twice = [1.2, 1.8].map((time): RepLabel => ({ time, depth: 'close' }))
     expect(score(twice)).toMatchObject({ marked: 2, repsRight: false, depthKnown: 1 })
   })
 
   it('leaves out the depth when the knee is hidden', () => {
     const hidden = without('leftKnee', 'rightKnee')
-    const result = score([{ time: 1.5, deep: true }], [rightAngle], hidden)
+    const result = score([{ time: 1.5, depth: 'close' }], [rightAngle], hidden)
     expect(result).toMatchObject({ repsRight: true, depthKnown: 0, kneeErrors: [] })
   })
 

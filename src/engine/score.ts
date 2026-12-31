@@ -4,6 +4,7 @@
  * at that moment. Then it compares the number of reps, the verdicts on depth and the knee angles.
  */
 import { measureAngles } from './angles'
+import { judgeDepth } from './depth'
 import { angleDeg } from './geometry'
 import type { ClipLabels } from './labels'
 import { measureReps } from './measureReps'
@@ -23,9 +24,6 @@ export interface ClipScore {
   kneeErrors: number[]
 }
 
-/** The app calls a rep deep enough when the table says "level" or "below". */
-const isDeep = (thigh: number) => Math.round(thigh) <= 0
-
 /** Compares the app's answers for one clip with your labels. */
 export function scoreClip({ frames, fps }: Recording, labels: ClipLabels): ClipScore {
   const set = measureAngles(frames, fps)
@@ -35,14 +33,14 @@ export function scoreClip({ frames, fps }: Recording, labels: ClipLabels): ClipS
   const matched = new Set<number>()
   let depthRight = 0
   let depthKnown = 0
-  for (const { time, deep } of labels.reps) {
+  for (const { time, depth } of labels.reps) {
     const frame = frameAt(time)
     const rep = reps.find(({ start, end }) => frame >= start && frame <= end)
     if (!rep || matched.has(rep.bottom)) continue
     matched.add(rep.bottom)
     if (rep.thigh === null) continue
     depthKnown++
-    if (isDeep(rep.thigh) === deep) depthRight++
+    if (judgeDepth(rep.thigh) === depth) depthRight++
   }
 
   const kneeErrors = labels.knees.flatMap(({ time, hip, knee, ankle }) => {
