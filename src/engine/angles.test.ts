@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import drawnSquat from '/fixtures/drawn-squat-3s.json?raw'
 import { ANGLE_NAMES, measureAngles, nearSide, type AngleName } from './angles'
+import { KNEE_OFFSET } from './correctKnee'
 import { recordingFromJson } from './recording'
 import type { Joint, Skeleton } from './types'
 
@@ -61,7 +62,8 @@ describe('measureAngles', () => {
   it('measures five angles on the near side', () => {
     const angles = measure({ ...squatBottom, ...feet })
     expect(angles.side).toBe('left')
-    expect(angles.knee).toBeCloseTo(84.29, 1)
+    // 84.29 between the three points, minus the correction.
+    expect(angles.knee).toBeCloseTo(84.29 - KNEE_OFFSET, 1)
     expect(angles.hip).toBeCloseTo(63.43, 1)
     expect(angles.thigh).toBeCloseTo(0, 5)
     expect(angles.torso).toBeCloseTo(26.57, 1)
@@ -115,7 +117,7 @@ describe('measureAngles', () => {
     const { angles } = measureAngles(frames, fps)
     const rounded = (index: number) => ANGLE_NAMES.map((name) => Math.round(angles[name][index]!))
     // Knee, hip, thigh, torso and shin: standing, and at the bottom of the squat.
-    expect(rounded(0)).toEqual([160, 163, 79, 7, 9])
-    expect(rounded(45)).toEqual([63, 50, -3, 38, 24])
+    expect(rounded(0)).toEqual([159, 163, 79, 7, 9])
+    expect(rounded(45)).toEqual([57, 50, -3, 38, 24])
   })
 })
