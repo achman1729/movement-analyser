@@ -7,6 +7,7 @@
  */
 import type { SetAngles } from './angles'
 import { isSquat } from './depth'
+import { median } from './median'
 import { findReps, type Rep } from './reps'
 
 /** The most something changed in a rep, and the frame where that was. */
@@ -42,9 +43,6 @@ export interface RepMeasures extends Rep {
 
 /** This close to the lowest point, as part of the rep's depth, still counts as the bottom. */
 const BOTTOM = 0.03
-
-/** The number in the middle, so one odd frame changes nothing. */
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[values.length >> 1]
 
 /** The first and the last frame at the bottom of the rep. */
 function findPause({ joints, side }: SetAngles, { start, bottom, end }: Rep): [number, number] {
@@ -83,7 +81,7 @@ function followFoot({ joints, side }: SetAngles, { start, end }: Rep) {
   })
   // Below 0 for someone facing left. Dividing by it makes forward positive for both.
   const foot = median(feet)
-  const moved = (part: 'Shoulder' | 'Heel', axis: 'x' | 'y', length: number) => {
+  const moved = (part: 'Shoulder' | 'Heel', axis: 'x' | 'y', length = 0) => {
     const places = frames.map((skeleton) => skeleton?.[`${side}${part}` as const]?.[axis] ?? null)
     const first = places[0]
     if (first === null || !length) return places.map(() => null)
@@ -92,7 +90,7 @@ function followFoot({ joints, side }: SetAngles, { start, end }: Rep) {
   return {
     drift: findPeak(moved('Shoulder', 'x', foot), start, Math.abs),
     // y runs down, so a heel that comes up gets a smaller y.
-    heelRise: findPeak(moved('Heel', 'y', -Math.abs(foot)), start),
+    heelRise: findPeak(moved('Heel', 'y', -Math.abs(foot ?? 0)), start),
   }
 }
 

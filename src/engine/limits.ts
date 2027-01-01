@@ -1,5 +1,5 @@
 /**
- * Purpose: Every limit that decides what the app says about a squat, in one place.
+ * Purpose: Every limit that decides what the app says about a squat or a video, in one place.
  * How it works: The checks read their limits from here, so tuning one only changes a number. Almost
  * all of them come from one clip or are a first guess. That's why the page calls the checks a trial.
  */
@@ -26,4 +26,15 @@ export const SQUAT_LIMITS = {
   heelRise: 0.1,
   /** How many times longer than in the first rep the way up may take. */
   slower: 1.4,
+}
+
+/** And the limits that decide whether a video is good enough to trust its numbers. */
+export const CLIP_LIMITS = {
+  /**
+   * How far apart the shoulders may look, as part of the torso's length. Straight from the side one
+   * hides the other: 0.12 in the first clip. 0.3 means that the camera stood about 20° off.
+   */
+  shoulderWidth: 0.3,
+  /** In this part of the frames a joint may be hidden. Short gaps are already filled in. */
+  hidden: 0.1,
 }
