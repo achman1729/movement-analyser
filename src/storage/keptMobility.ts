@@ -5,13 +5,14 @@
  */
 import type { Mobility } from '../engine/mobility'
 
-const KEY = 'mobility'
+/** The name under which it's stored. */
+const STORED_AS = 'mobility'
 
 /** Keeps a result instead of the one before, or forgets it. */
 export function keepMobility(mobility: Mobility | null): void {
   try {
-    if (mobility) localStorage.setItem(KEY, JSON.stringify(mobility))
-    else localStorage.removeItem(KEY)
+    if (mobility) localStorage.setItem(STORED_AS, JSON.stringify(mobility))
+    else localStorage.removeItem(STORED_AS)
   } catch {
     // Nothing to do: it still works until the next refresh.
   }
@@ -20,7 +21,7 @@ export function keepMobility(mobility: Mobility | null): void {
 /** The result from before, or null. Anything that isn't a result counts as none. */
 export function keptMobility(): Mobility | null {
   try {
-    const mobility = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Mobility | null
+    const mobility = JSON.parse(localStorage.getItem(STORED_AS) ?? 'null') as Mobility | null
     return Number.isFinite(mobility?.thigh) ? mobility : null
   } catch {
     return null
