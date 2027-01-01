@@ -1,17 +1,19 @@
 /**
  * Purpose: Follows the replay: draws the skeleton over the video and shows the angles of that frame,
- * with the form checks and the reps above it and a chart of the whole set below.
+ * with the warnings, the form checks and the reps above it and a chart of the whole set below.
  * How it works: It hears about every picture the video shows (video/followVideo.ts), up to 60 times a
  * second. That's why it's a component of its own: only this small panel is built again each time,
  * and not the whole page.
  */
-import { Paper, Typography } from '@mui/material'
+import { Alert, Paper, Typography } from '@mui/material'
 import { lazy, type RefObject, Suspense, useEffect, useMemo, useState } from 'react'
 import { ANGLE_LABELS, ANGLE_NAMES, measureAngles, type AngleName } from '../engine/angles'
+import { checkClip } from '../engine/checkClip'
 import { measureReps } from '../engine/measureReps'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
 import { followVideo } from '../video/followVideo'
 import { CheckPanel } from './CheckPanel'
+import { describeProblems } from './describeProblems'
 import { showSkeleton } from './drawSkeleton'
 import { RepPanel } from './RepPanel'
 
@@ -38,6 +40,10 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
   const set = useMemo(() => measureAngles(frames, fps), [frames, fps])
   const reps = useMemo(() => measureReps(set, fps), [set, fps])
+  const problems = useMemo(
+    () => describeProblems(checkClip(frames, set, view)),
+    [frames, set, view],
+  )
   const { side, angles } = set
 
   useEffect(
@@ -52,6 +58,12 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
 
   return (
     <>
+      {problems.map((problem) => (
+        // Not an alert, because nothing went wrong in the app itself.
+        <Alert key={problem} severity="warning" role="note">
+          {problem}
+        </Alert>
+      ))}
       {/* From the front or the back, the angles that the checks need can't be seen. */}
       {reps.length > 0 && view === 'side' && <CheckPanel reps={reps} fps={fps} player={player} />}
       <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />

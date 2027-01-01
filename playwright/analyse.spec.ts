@@ -126,6 +126,9 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   await slider.press('ArrowRight')
   await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeVisible()
 
+  // A good video has no warnings.
+  await expect(page.getByRole('note')).toHaveCount(0)
+
   // The checks point out the heel that the drawing lifts, and take the video there.
   const checks = page.getByRole('region', { name: 'Form checks' })
   await expect(checks).toContainText('1 deep enough')
@@ -353,6 +356,7 @@ test('says what it cannot see', async ({ page }) => {
   await waitForResult(page)
   await expect(page.getByText('many were read twice')).toBeVisible()
   await expect(page.getByRole('heading', { name: '0 reps' })).toBeVisible()
+  await expect(page.getByRole('note')).toContainText('ankle, heel, toe')
 
   await jumpTo(page, 0.2)
   await expect(page.getByText('knee not visible')).toBeVisible()
