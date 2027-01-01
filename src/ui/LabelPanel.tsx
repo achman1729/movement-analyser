@@ -104,6 +104,7 @@ function LabelTools({ clip, player, overlay }: Readonly<LabelPanelProps>) {
   return (
     <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
       <Typography variant="body2" color="textSecondary">
+        Label a clip before you analyse it, so the app&apos;s own answer can&apos;t influence you.
         Pause at the bottom of each rep, then judge it yourself. Close enough: your thigh is
         parallel to the ground. Deep enough: the top of your thigh at the hip is lower than the top
         of your knee. Too shallow: you got at least halfway down, but not close enough.

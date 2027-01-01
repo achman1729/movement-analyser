@@ -126,6 +126,15 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   await slider.press('ArrowRight')
   await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeVisible()
 
+  // The checks point out the heel that the drawing lifts, and take the video there.
+  const checks = page.getByRole('region', { name: 'Form checks' })
+  await expect(checks).toContainText('1 deep enough')
+  await checks.getByRole('button', { name: 'Heels lifting in rep 1' }).click()
+  await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeHidden()
+  const bar = checks.getByRole('checkbox', { name: /Bar on my back/ })
+  await bar.check()
+  await bar.uncheck()
+
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save joints as JSON' }).click()
