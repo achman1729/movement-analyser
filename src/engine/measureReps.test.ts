@@ -63,8 +63,10 @@ describe('measureReps', () => {
       ...set,
       angles: { ...set.angles, thigh: HEIGHTS.map(() => thigh) },
     })
-    expect(measureReps(thighs(50), 10)).toEqual([])
-    expect(measureReps(thighs(20), 10)).toHaveLength(1)
+    expect(measureReps(thighs(33.1), 10)).toEqual([])
+    expect(measureReps(thighs(33), 10)).toHaveLength(1)
+    // Unless that's as deep as someone can go.
+    expect(measureReps(thighs(50), 10, 55)).toHaveLength(1)
     expect(measureReps(thighs(null), 10)).toHaveLength(1)
   })
 

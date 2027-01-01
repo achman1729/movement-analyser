@@ -28,6 +28,8 @@ import { CHECK_TEXTS, describeFlags, describeSet } from './describeSet'
 interface CheckPanelProps {
   /** The reps of the set, at least one. */
   reps: RepMeasures[]
+  /** The highest angle of the thigh that is deep enough for you. */
+  depthLimit: number
   fps: number
   player: HTMLVideoElement
 }
@@ -40,12 +42,16 @@ const BAR: ['yes' | 'no', string][] = [
 // The video shows up to 60 pictures a second, and this card stays the same for all of them.
 export const CheckPanel = memo(function CheckPanel({
   reps,
+  depthLimit,
   fps,
   player,
 }: Readonly<CheckPanelProps>) {
   const [bar, setBar] = useState(() => keptSetting('bar', BAR, 'no'))
   useEffect(() => keepSetting('bar', bar), [bar])
-  const flags = useMemo(() => checkReps(reps, bar === 'yes'), [reps, bar])
+  const flags = useMemo(
+    () => checkReps(reps, { depthLimit, hasBar: bar === 'yes' }),
+    [reps, depthLimit, bar],
+  )
 
   return (
     <Paper component="section" aria-label="Form checks" variant="outlined" sx={{ p: 2 }}>

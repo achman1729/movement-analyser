@@ -25,12 +25,12 @@ const rep = (thigh: number | null, ascent = 0.7): RepMeasures => ({
 it('counts the depths and averages the times', () => {
   const text = describeSet([rep(20), rep(4), rep(5), rep(-3, 1.1)])
   expect(text).toBe(
-    '1 too shallow, 2 close enough, 1 deep enough. On average 0.9 s down and 0.8 s up.',
+    '1 chair height, 2 parallel, 1 below parallel. On average 0.9 s down and 0.8 s up.',
   )
 })
 
 it('leaves out the depths that did not happen', () => {
-  expect(describeSet([rep(4)])).toBe('1 close enough. On average 0.9 s down and 0.7 s up.')
+  expect(describeSet([rep(4)])).toBe('1 parallel. On average 0.9 s down and 0.7 s up.')
   expect(describeSet([rep(null)])).toMatch(/^Depth not visible\./)
 })
 

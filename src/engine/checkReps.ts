@@ -4,7 +4,6 @@
  * the frame where it went wrong, or null when all is well. The limits are in limits.ts. Something
  * that couldn't be seen is never pointed out.
  */
-import { judgeDepth } from './depth'
 import { SQUAT_LIMITS } from './limits'
 import type { Peak, RepMeasures } from './measureReps'
 
@@ -26,9 +25,12 @@ const over = (peak: Peak | null, limit: number) =>
   peak && Math.abs(peak.value) > limit ? peak.frame : null
 
 /** For each check, where a rep went wrong. Some compare it with the other reps of the set. */
-const CHECKS: Record<CheckName, (rep: RepMeasures, reps: RepMeasures[]) => number | null> = {
-  shallow: ({ thigh, bottom }) =>
-    thigh !== null && judgeDepth(thigh) === 'shallow' ? bottom : null,
+const CHECKS: Record<
+  CheckName,
+  (rep: RepMeasures, reps: RepMeasures[], depthLimit: number) => number | null
+> = {
+  shallow: ({ thigh, bottom }, _reps, depthLimit) =>
+    thigh !== null && thigh > depthLimit ? bottom : null,
   uneven: ({ thigh, bottom }, reps) => {
     const deepest = Math.min(...reps.flatMap((rep) => (rep.thigh === null ? [] : [rep.thigh])))
     return thigh !== null && thigh - deepest > SQUAT_LIMITS.depthSpread ? bottom : null
@@ -40,15 +42,28 @@ const CHECKS: Record<CheckName, (rep: RepMeasures, reps: RepMeasures[]) => numbe
     ascent > SQUAT_LIMITS.slower * first.ascent ? bottom : null,
 }
 
-/**
- * Runs the checks on every rep of a set, in order of the reps. Without a bar, where the shoulders go
- * says nothing about the squat, so then it leaves out the drift.
- */
-export function checkReps(reps: RepMeasures[], hasBar: boolean): Flag[] {
-  const checks = CHECK_NAMES.filter((check) => hasBar || check !== 'drift')
+/** What the app can't see, so you tell it. */
+export interface SetDetails {
+  /** The highest angle of the thigh that is deep enough for you. */
+  depthLimit: number
+  hasBar: boolean
+}
+
+/** Whether a check says anything useful about this set. */
+function isUseful(check: CheckName, { depthLimit, hasBar }: SetDetails): boolean {
+  // Without a bar, it doesn't matter where the shoulders go.
+  if (check === 'drift') return hasBar
+  // Everyone leans forward to get up from a chair, or from any squat above parallel.
+  if (check === 'hipsFirst') return depthLimit <= SQUAT_LIMITS.closeEnough
+  return true
+}
+
+/** Runs the checks on every rep of a set, in order of the reps. */
+export function checkReps(reps: RepMeasures[], details: SetDetails): Flag[] {
+  const checks = CHECK_NAMES.filter((check) => isUseful(check, details))
   return reps.flatMap((measures, rep) =>
     checks.flatMap((check) => {
-      const frame = CHECKS[check](measures, reps)
+      const frame = CHECKS[check](measures, reps, details.depthLimit)
       return frame === null ? [] : [{ check, rep, frame }]
     }),
   )

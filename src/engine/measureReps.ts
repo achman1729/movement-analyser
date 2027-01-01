@@ -6,7 +6,7 @@
  * in for it, because the bar rests there.
  */
 import type { SetAngles } from './angles'
-import { isSquat } from './depth'
+import { SQUAT_LIMITS } from './limits'
 import { median } from './median'
 import { findReps, type Rep } from './reps'
 
@@ -105,13 +105,20 @@ function findLeanGrowth(torso: (number | null)[], from: number, end: number): Pe
   )
 }
 
-/** Finds the reps of a set that went at least halfway down, and measures each of them. */
-export function measureReps(set: SetAngles, fps: number): RepMeasures[] {
+/**
+ * Finds the reps of a set and measures each of them. A dip where the thigh stopped above `highest`,
+ * in degrees above level, isn't a squat. Normally that's halfway down.
+ */
+export function measureReps(
+  set: SetAngles,
+  fps: number,
+  highest = SQUAT_LIMITS.halfway,
+): RepMeasures[] {
   const { knee, thigh, torso } = set.angles
   const reps = findReps(set.joints, set.side).filter(({ bottom }) => {
     const lowest = thigh[bottom]
     // A knee that was hidden at the bottom says nothing about the depth, so the rep stays.
-    return lowest === null || isSquat(lowest)
+    return lowest === null || lowest <= highest
   })
   return reps.map((rep) => {
     const [from, to] = findPause(set, rep)

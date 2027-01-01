@@ -21,11 +21,42 @@ export const DEPTHS: [Depth, string][] = [
   ['deep', 'Deep enough'],
 ]
 
-/** Whether the thigh got at least halfway down. */
-export const isSquat = (thigh: number) => thigh <= SQUAT_LIMITS.halfway
-
 /** The depth of a rep, from the angle of the thigh in its lowest frame. */
 export function judgeDepth(thigh: number): Depth {
   if (thigh <= SQUAT_LIMITS.deepEnough) return 'deep'
   return thigh <= SQUAT_LIMITS.closeEnough ? 'close' : 'shallow'
+}
+
+/**
+ * How deep you want to squat. Not everyone can reach parallel, and sitting down to a chair and
+ * standing up again is a proper squat too. So a rep is only too shallow for your own goal.
+ */
+export type DepthGoal = 'chair' | 'parallel' | 'deep'
+
+/** The goals from high to low, with what the page calls them. */
+export const DEPTH_GOALS: [DepthGoal, string][] = [
+  ['chair', 'Chair height'],
+  ['parallel', 'Parallel'],
+  ['deep', 'Below parallel'],
+]
+
+/** What to judge a squat by: one of the goals, or your own depth from the mobility check. */
+export type DepthTarget = DepthGoal | 'own'
+
+export const DEPTH_TARGETS: [DepthTarget, string][] = [['own', 'My own depth'], ...DEPTH_GOALS]
+
+/** The highest angle of the thigh that still reaches each goal. */
+const GOAL_LIMITS: Record<DepthGoal, number> = {
+  chair: SQUAT_LIMITS.halfway,
+  parallel: SQUAT_LIMITS.closeEnough,
+  deep: SQUAT_LIMITS.deepEnough,
+}
+
+/** The highest angle of the thigh that still counts for a goal. Deeper is always fine. */
+export const limitOf = (goal: DepthGoal) => GOAL_LIMITS[goal]
+
+/** The lowest goal that a rep reached, or chair height if it reached none. */
+export function levelOf(thigh: number): DepthGoal {
+  if (thigh <= GOAL_LIMITS.deep) return 'deep'
+  return thigh <= GOAL_LIMITS.parallel ? 'parallel' : 'chair'
 }

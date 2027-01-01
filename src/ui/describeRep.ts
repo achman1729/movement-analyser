@@ -3,7 +3,7 @@
  * How it works: One text per column, in the order of the columns. Whole numbers are precise enough
  * for angles, and tenths of a second for times.
  */
-import { DEPTHS, judgeDepth } from '../engine/depth'
+import { DEPTH_GOALS, levelOf } from '../engine/depth'
 import type { RepMeasures } from '../engine/measureReps'
 
 /** The columns of the table, after the number of the rep. */
@@ -11,7 +11,7 @@ export const REP_COLUMNS = ['Depth', 'Knee', 'Torso lean', 'Down', 'Bottom', 'Up
 
 const UNKNOWN = 'not visible'
 
-const depthNames = new Map(DEPTHS)
+const depthNames = new Map(DEPTH_GOALS)
 
 const degrees = (angle: number | null) => (angle === null ? UNKNOWN : `${Math.round(angle)}°`)
 const seconds = (time: number) => `${time.toFixed(1)} s`
@@ -27,9 +27,9 @@ function direction(
   return `${size}${unit} ${value > 0 ? words[0] : words[2]}`
 }
 
-/** The level of depth, with the angle it comes from, such as "Close enough (3° above)". */
+/** The level of depth, with the angle it comes from, such as "Parallel (3° above)". */
 const depth = (thigh: number) =>
-  `${depthNames.get(judgeDepth(thigh))} (${direction(thigh, '°', ['above', 'level', 'below'])})`
+  `${depthNames.get(levelOf(thigh))} (${direction(thigh, '°', ['above', 'level', 'below'])})`
 
 /** The texts of one rep, one for each column. */
 export function describeRep(rep: RepMeasures): string[] {

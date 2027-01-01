@@ -3,7 +3,7 @@
  * How it works: It judges thighs around both limits. Runs with `pnpm test`, without a browser.
  */
 import { expect, it } from 'vitest'
-import { isSquat, judgeDepth } from './depth'
+import { judgeDepth, levelOf, limitOf } from './depth'
 
 it.each([
   [30, 'shallow'],
@@ -17,7 +17,11 @@ it.each([
   expect(judgeDepth(thigh)).toBe(depth)
 })
 
-it('only counts a squat from halfway down', () => {
-  expect(isSquat(33)).toBe(true)
-  expect(isSquat(33.1)).toBe(false)
+it('asks for more depth with every goal', () => {
+  expect(limitOf('chair')).toBeGreaterThan(limitOf('parallel'))
+  expect(limitOf('parallel')).toBeGreaterThan(limitOf('deep'))
+})
+
+it('names the level a rep reached', () => {
+  expect([20, 8, 0, -3].map(levelOf)).toEqual(['chair', 'parallel', 'parallel', 'deep'])
 })

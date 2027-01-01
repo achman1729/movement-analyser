@@ -23,16 +23,16 @@ const rep: RepMeasures = {
 }
 
 it('has one text for each column', () => {
-  const texts = ['Close enough (5° above)', '52°', '41°', '0.9 s', '0.2 s', '0.7 s', '63% forward']
+  const texts = ['Parallel (5° above)', '52°', '41°', '0.9 s', '0.2 s', '0.7 s', '63% forward']
   expect(describeRep(rep)).toEqual(texts)
   expect(REP_COLUMNS).toHaveLength(texts.length)
 })
 
 it('names the other direction, and nothing at all', () => {
   const back = describeRep({ ...rep, thigh: -2, drift: { value: -0.4, frame: 40 } })
-  expect([back[0], back.at(-1)]).toEqual(['Deep enough (2° below)', '40% back'])
+  expect([back[0], back.at(-1)]).toEqual(['Below parallel (2° below)', '40% back'])
   const none = describeRep({ ...rep, thigh: -0.3, drift: { value: 0.001, frame: 40 } })
-  expect([none[0], none.at(-1)]).toEqual(['Close enough (level)', 'none'])
+  expect([none[0], none.at(-1)]).toEqual(['Parallel (level)', 'none'])
 })
 
 it('says what it cannot see', () => {
