@@ -264,10 +264,11 @@ test('labels the reps of a clip', async ({ page }) => {
   await press('Deep enough')
   await press('Too shallow')
   await expect(reps).toHaveText([/Rep 1.*Deep enough/, /Rep 2.*Too shallow/])
+  await press('Close enough')
 
   // The first one was a mistake.
   await press('Delete rep 1')
-  await expect(reps).toHaveText([/Rep 1.*Too shallow/])
+  await expect(reps).toHaveText([/Rep 1.*Close enough/])
   await jumpTo(page, 0)
   await expect(page.getByText(/^0\.00 s$/)).toBeVisible()
   await reps.getByRole('button').first().click()
@@ -278,7 +279,7 @@ test('labels the reps of a clip', async ({ page }) => {
   const file = await download
   expect(file.suggestedFilename()).toBe('drawn-squat-3s.labels.json')
   const [rep] = labelsFromJson(await readFile(await file.path(), 'utf8')).reps
-  expect(rep.deep).toBe(false)
+  expect(rep.depth).toBe('close')
   expect(Math.abs(rep.time - BOTTOM.time)).toBeLessThan(0.03)
 })
 

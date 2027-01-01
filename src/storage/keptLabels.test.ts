@@ -4,10 +4,11 @@
  * without a browser.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ClipLabels } from '../engine/labels'
 import { keepLabels, keptLabels } from './keptLabels'
 
 const CLIP = new File(['a video'], 'squat.mp4')
-const LABELS = { reps: [{ time: 1.5, deep: true }], knees: [] }
+const LABELS: ClipLabels = { reps: [{ time: 1.5, depth: 'deep' }], knees: [] }
 const NONE = { reps: [], knees: [] }
 const kept = new Map<string, string>()
 
