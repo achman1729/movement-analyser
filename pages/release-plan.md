@@ -46,6 +46,7 @@ The middle number of a version is the epic’s number:
 | Epic 11: Take it to the gym | `epic/take-it-to-gym` | `v0.11.0` |
 | Epic 12: Protect the app from hackers | `epic/protect-app-from-hackers` | `v0.12.0` |
 | Epic 13: Log errors and speed | `epic/log-errors-and-speed` | `v0.13.0` |
+| Epic 14: Test with real videos | `epic/test-with-real-videos` | `v0.14.0` |
 
 `v1.0.0` is for the finished version 1, once every target in the build plan is met.
 

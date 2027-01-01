@@ -63,7 +63,7 @@ A 2026 validation study of BlazePose, the model inside Pose Landmarker, found it
 
 ## Schedule
 
-Thirteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
+Fourteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
@@ -74,21 +74,22 @@ Thirteen epics fill seven build weeks. At 20 hours each that makes 140 hours, pl
 | 2 | [Epic 5: Replay and save the set](#epic-5-replay-and-save-the-set)<br>Saved joints, synced replay, back line | The skeleton follows the whole replay, and the joints are saved |
 | 3 | [Epic 6: Test in real browsers](#epic-6-test-in-real-browsers)<br>Playwright, GitHub, Safari | Browser tests pass on GitHub, and Safari matches Chrome |
 | 3 | [Epic 7: Measure the joint angles](#epic-7-measure-the-joint-angles)<br>Clean joints, five angles, angle chart | The knee line dips once per rep, in step with the video |
-| 3 | [Epic 8: Check the knee angle by hand](#epic-8-check-the-knee-angle-by-hand)<br>First 10 sets, your labels, offset fix | The knee angle is within 5° of hand measurement, offset removed |
-| 4 | [Epic 9: Count and measure reps](#epic-9-count-and-measure-reps)<br>Rep detection, per-rep metrics, evaluation script | Reps are right on 95% of sets, depth on 90% of reps |
-| 5 | [Epic 10: Check squat form](#epic-10-check-squat-form)<br>Squat profile, six checks, flags, warnings | Fault clips get flagged, clean reps stay quiet |
-| 6 | [Epic 11: Take it to the gym](#epic-11-take-it-to-the-gym)<br>Guide screen, history, PWA, two real sessions | Film to report in under 2 minutes at the gym |
+| 3 | [Epic 8: Check the knee angle by hand](#epic-8-check-the-knee-angle-by-hand)<br>Your labels, offset fix | The knee angle is within 5° of hand measurement, offset removed |
+| 4 | [Epic 9: Count and measure reps](#epic-9-count-and-measure-reps)<br>Rep detection, per-rep metrics, evaluation script | The reps and their depth match your labels of the first clip |
+| 5 | [Epic 10: Check squat form](#epic-10-check-squat-form)<br>Squat profile, six checks, flags, warnings | Every check runs on your first clip, and the page calls them a trial |
+| 6 | [Epic 11: Take it to the gym](#epic-11-take-it-to-the-gym)<br>Guide screen, history, PWA | The app opens without internet and shows a saved set |
+| 7 | [Epic 14: Test with real videos](#epic-14-test-with-real-videos)<br>All the filming, your labels, tuned limits, refactoring, two gym sessions | Fault clips get flagged, clean reps stay quiet, and every target is met |
 | 7 | [Epic 12: Protect the app from hackers](#epic-12-protect-the-app-from-hackers)<br>List of attacks, safe accounts, hostile files, penetration test | The penetration test has no open finding of medium risk or higher |
 | 7 | [Epic 13: Log errors and speed](#epic-13-log-errors-and-speed)<br>Logs on the device, OpenSearch on your computer, signs of a break-in | An error, a slow analysis and a blocked address each show up in OpenSearch |
 | 8 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
 
 Every week has 20 hours, and week 8 is buffer.
 
-Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
+Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Epic 14 comes straight after Epic 11: the features are built on your first clip, and all further filming waits until then. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
 ## Squat form checks
 
-Six checks make up v1, with a seventh, back rounding, on trial. Every threshold below is a starting guess, tuned against your labelled clips in Epic 10.
+Six checks make up v1, with a seventh, back rounding, on trial. Every threshold below is a starting guess, tuned against your labelled clips in Epic 14. Until then, the app calls its checks a trial.
 
 | Check | What it measures | Flag when (starting threshold) |
 | --- | --- | --- |
@@ -118,7 +119,7 @@ The trial needs three short sets without weight, filmed side-on in a fitted top:
 2. **Flat back again:** the check must flag none of these reps.
 3. **Rounding on purpose:** the check must flag at least 9 in 10.
 
-If it fails, or Epic 10 runs short, v1 ships with the six checks. The next thing to try would be [SpinePose](https://arxiv.org/html/2504.08110v1), a second model with nine points along the spine.
+If it fails, or Epic 14 runs short, v1 ships with the six checks. The next thing to try would be [SpinePose](https://arxiv.org/html/2504.08110v1), a second model with nine points along the spine.
 
 Knees caving in is out of reach for v1, because it needs a front view.
 
@@ -352,18 +353,17 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 
 ### Epic 8: Check the knee angle by hand
 
-- [ ] **Feature 1: Film your first 10 sets**
+Feature 1, the filming, moved to Epic 14.
 
-  Side-view squat sets, filmed with the recording guide.
 - [x] **Feature 2: Label the clips**
 
-  Note rep counts and depth calls for those 10 clips in the app.
+  Note rep counts and depth calls for a clip in the app.
 - [x] **Feature 3: Measure the knee by hand**
 
   Press the hip, knee and ankle on a frame in the app: at the bottom, halfway up and standing.
 - [x] **Feature 4: Correct the knee angle**
 
-  Work out the app’s offset from the measured frames, correct the angle with it, and check the result on frames it wasn’t made from. Done on three squats of the first clip: the app was up to 8° too high with a bent knee, and is now within 3.6° on a squat left out. Repeat the check once Feature 1 brings more clips.
+  Work out the app’s offset from the measured frames, correct the angle with it, and check the result on frames it wasn’t made from. Done on three squats of the first clip: the app was up to 8° too high with a bent knee, and is now within 3.6° on a squat left out. Epic 14 repeats the check on more clips.
 
 ### Epic 9: Count and measure reps
 
@@ -382,10 +382,6 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 5: Label the depth in three levels**
 
   Too shallow, close enough or deep enough, in the label panel and in the score.
-- [ ] **Feature 6: Film the rest of the library**
-
-  Film and label 10 normal sets, 5 deliberate-fault sets and 5 bad-condition sets.
-
 ### Epic 10: Check squat form
 
 - [ ] **Feature 1: Write the squat profile**
@@ -397,16 +393,6 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 3: Warn about bad clips**
 
   Add camera-angle and visibility warnings.
-- [ ] **Feature 4: Tune the thresholds**
-
-  Stop when fault clips get flagged and clean reps stay quiet.
-- [ ] **Feature 5: Film the back-rounding sets**
-
-  Three sets without weight: two with a flat back and one rounding on purpose.
-- [ ] **Feature 6: Try the back-rounding check**
-
-  Run the trial, and switch the check on only if it passes.
-
 ### Epic 11: Take it to the gym
 
 - [ ] **Feature 1: Add a recording guide screen**
@@ -418,13 +404,6 @@ Each epic is a milestone made up of features. Tick a feature off when it works. 
 - [ ] **Feature 3: Make it installable**
 
   Turn it into a PWA, with the models cached for offline use.
-- [ ] **Feature 4: Use it at the gym**
-
-  Take it to two real sessions and fix whatever slows you down.
-- [ ] **Feature 5: Confirm every target**
-
-  Re-run the evaluation and check each target in this plan.
-
 ### Epic 12: Protect the app from hackers
 
 A penetration test is an attack on your own app, to find the holes before someone else does. The app has no server, accounts or passwords, so there is little to break into. What needs protecting is the videos and joints on your device, the files of the website, and the GitHub and AWS accounts that can change them.
@@ -475,6 +454,35 @@ The app writes down what it does, what goes wrong, how long things take and sign
 - [ ] **Feature 6: Compare the live files with the build**
 
   Check that the files on the live site are exactly the ones GitHub built. A swapped file then shows up, whoever put it there.
+
+### Epic 14: Test with real videos
+
+This comes after Epic 11. The features before it are built and tested on one clip of 22 squats, so most limits are guesses. Here you film everything in one or two sessions, and the features change wherever the videos prove them wrong.
+
+- [ ] **Feature 1: Film and label the shallow and deep squats**
+
+  One short clip: about 5 squats that stop between halfway and parallel, and 5 deep ones with raised heels.
+- [ ] **Feature 2: Film the library**
+
+  Film and label 20 normal sets, 5 deliberate-fault sets and 5 bad-condition sets. Measure the knee by hand on 10 of the clean ones.
+- [ ] **Feature 3: Tune the limits**
+
+  Stop when fault clips get flagged and clean reps stay quiet. Then take the word trial off the checks.
+- [ ] **Feature 4: Refactor what the videos prove wrong**
+
+  Score the app on every clip, and change the features that miss their target.
+- [ ] **Feature 5: Film the back-rounding sets**
+
+  Three sets without weight: two with a flat back and one rounding on purpose.
+- [ ] **Feature 6: Try the back-rounding check**
+
+  Run the trial, and switch the check on only if it passes.
+- [ ] **Feature 7: Use it at the gym**
+
+  Take it to two real sessions and fix whatever slows you down. Film to report should take under 2 minutes.
+- [ ] **Feature 8: Confirm every target**
+
+  Re-run the evaluation and check each target in this plan.
 
 ### Buffer week
 
