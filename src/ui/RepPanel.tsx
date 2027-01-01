@@ -93,8 +93,8 @@ export function RepPanel({ reps, index, total, fps, player }: Readonly<RepPanelP
       {reps.length > 0 && (
         <>
           <Typography variant="body2" color="textSecondary">
-            Each mark is the bottom of a rep. Press a rep to go there. Depth says how your thigh
-            lies: level means that the hip is as low as the knee.
+            Each mark is the bottom of a rep. Press a rep to go there. Depth compares your thigh
+            with a level line. Its limits are still on trial.
           </Typography>
           <RepTable
             reps={reps}

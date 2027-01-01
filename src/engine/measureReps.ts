@@ -1,6 +1,6 @@
 /**
  * Purpose: Measures every rep of a set: how deep it went, how long each part took, how far the torso
- * leaned and how far the bar drifted.
+ * leaned, how far the bar drifted and whether the heels came up.
  * How it works: findReps says where a rep starts, where it's lowest and where it ends. This reads the
  * angles and the joints between those frames. There is no bar in the joints, so the shoulder stands
  * in for it, because the bar rests there.
@@ -8,6 +8,12 @@
 import type { SetAngles } from './angles'
 import { isSquat } from './depth'
 import { findReps, type Rep } from './reps'
+
+/** The most something changed in a rep, and the frame where that was. */
+export interface Peak {
+  value: number
+  frame: number
+}
 
 /** Everything measured in one rep. Null where a joint couldn't be seen. */
 export interface RepMeasures extends Rep {
@@ -24,7 +30,14 @@ export interface RepMeasures extends Rep {
    * The furthest the bar moved away from where it was at the start, as part of the foot's length.
    * Above 0 is forward, and below 0 is back.
    */
-  drift: number | null
+  drift: Peak | null
+  /** How far the heel came up since the start, as part of the foot's length. */
+  heelRise: Peak | null
+  /**
+   * How many degrees the torso tipped forward in the first third of the way up. It grows when the
+   * hips rise before the shoulders do.
+   */
+  leanGrowth: Peak | null
 }
 
 /** This close to the lowest point, as part of the rep's depth, still counts as the bottom. */
@@ -50,27 +63,48 @@ function findPause({ joints, side }: SetAngles, { start, bottom, end }: Rep): [n
   return [from, to]
 }
 
-/** How far the shoulder moved forward or back at most, as part of the foot's length. */
-function findDrift({ joints, side }: SetAngles, { start, end }: Rep): number | null {
-  const from = joints[start]?.[`${side}Shoulder` as const]?.x
-  const feet: number[] = []
-  const shoulders: number[] = []
-  for (const skeleton of joints.slice(start, end + 1)) {
+/** Of a list with one value per frame, the largest one. Null when nothing was seen. */
+function findPeak(values: (number | null)[], from: number, size = (value: number) => value) {
+  let peak: Peak | null = null
+  values.forEach((value, index) => {
+    if (value === null) return
+    if (!peak || size(value) > size(peak.value)) peak = { value, frame: from + index }
+  })
+  return peak as Peak | null
+}
+
+/** How far the shoulder moved forward or back, and the heel up, as parts of the foot's length. */
+function followFoot({ joints, side }: SetAngles, { start, end }: Rep) {
+  const frames = joints.slice(start, end + 1)
+  const feet = frames.flatMap((skeleton) => {
     const heel = skeleton?.[`${side}Heel` as const]
     const toe = skeleton?.[`${side}Toe` as const]
-    const shoulder = skeleton?.[`${side}Shoulder` as const]
-    if (heel && toe) feet.push(toe.x - heel.x)
-    if (shoulder) shoulders.push(shoulder.x)
-  }
+    return heel && toe ? [toe.x - heel.x] : []
+  })
   // Below 0 for someone facing left. Dividing by it makes forward positive for both.
   const foot = median(feet)
-  if (from === undefined || !foot) return null
-  let drift = 0
-  for (const x of shoulders) {
-    const moved = (x - from) / foot
-    if (Math.abs(moved) > Math.abs(drift)) drift = moved
+  const moved = (part: 'Shoulder' | 'Heel', axis: 'x' | 'y', length: number) => {
+    const places = frames.map((skeleton) => skeleton?.[`${side}${part}` as const]?.[axis] ?? null)
+    const first = places[0]
+    if (first === null || !length) return places.map(() => null)
+    return places.map((place) => (place === null ? null : (place - first) / length))
   }
-  return drift
+  return {
+    drift: findPeak(moved('Shoulder', 'x', foot), start, Math.abs),
+    // y runs down, so a heel that comes up gets a smaller y.
+    heelRise: findPeak(moved('Heel', 'y', -Math.abs(foot)), start),
+  }
+}
+
+/** How much further the torso leans in the first third of the way up than at the bottom. */
+function findLeanGrowth(torso: (number | null)[], from: number, end: number): Peak | null {
+  const atBottom = torso[from]
+  if (atBottom === null) return null
+  const part = torso.slice(from, from + Math.ceil((end - from) / 3) + 1)
+  return findPeak(
+    part.map((lean) => (lean === null ? null : lean - atBottom)),
+    from,
+  )
 }
 
 /** Finds the reps of a set that went at least halfway down, and measures each of them. */
@@ -92,7 +126,8 @@ export function measureReps(set: SetAngles, fps: number): RepMeasures[] {
       descent: (from - rep.start) / fps,
       pause: (to - from) / fps,
       ascent: (rep.end - to) / fps,
-      drift: findDrift(set, rep),
+      ...followFoot(set, rep),
+      leanGrowth: findLeanGrowth(torso, to, rep.end),
     }
   })
 }
