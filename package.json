@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:playwright": "playwright test --config playwright"
+    "test:playwright": "playwright test --config playwright",
+    "score": "node scripts/score.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
