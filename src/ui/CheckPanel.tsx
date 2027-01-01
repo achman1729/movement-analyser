@@ -22,7 +22,7 @@ import { CHECK_NAMES, checkReps } from '../engine/checkReps'
 import type { RepMeasures } from '../engine/measureReps'
 import { frameTime } from '../engine/recording'
 import { keepSetting, keptSetting } from '../storage/setting'
-import { jumpTo } from '../video/followVideo'
+import { jumpTo, type Player } from '../video/followVideo'
 import { CHECK_TEXTS, describeFlags, describeSet } from './describeSet'
 
 interface CheckPanelProps {
@@ -31,7 +31,7 @@ interface CheckPanelProps {
   /** The highest angle of the thigh that is deep enough for you. */
   depthLimit: number
   fps: number
-  player: HTMLVideoElement
+  player: Player
 }
 
 const BAR: ['yes' | 'no', string][] = [
