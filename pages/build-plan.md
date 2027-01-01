@@ -93,7 +93,7 @@ Six checks make up v1, with a seventh, back rounding, on trial. Every threshold 
 
 | Check | What it measures | Flag when (starting threshold) |
 | --- | --- | --- |
-| Depth | Thigh angle (hip–knee line against horizontal) at the bottom | Too shallow: thigh angle more than 8° above level |
+| Depth | Thigh angle (hip–knee line against horizontal) at the bottom | Above your own goal: 33° above level for chair height, 8° for parallel, 0.5° below level for below parallel |
 | Depth consistency | Bottom thigh angle across the set | Spread between reps is over 8° |
 | Hips rising first | Torso lean during the first third of the ascent | Lean grows by more than 10° |
 | Bar drift | Shoulder position (the bar’s stand-in) over mid-foot, against where the rep started | Moves more than 35% of foot length forwards or back |
@@ -393,6 +393,9 @@ Feature 1, the filming, moved to Epic 14.
 - [ ] **Feature 3: Warn about bad clips**
 
   Add camera-angle and visibility warnings.
+- [ ] **Feature 4: Choose your own depth goal**
+
+  Chair height, parallel or below parallel. A rep is only flagged when it stops above your own goal, because not every body can reach parallel.
 ### Epic 11: Take it to the gym
 
 - [ ] **Feature 1: Add a recording guide screen**
