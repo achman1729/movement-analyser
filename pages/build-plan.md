@@ -399,13 +399,13 @@ Feature 1, the filming, moved to Epic 14.
 
 ### Epic 11: Take it to the gym
 
-- [ ] **Feature 1: Add a recording guide screen**
+- [x] **Feature 1: Add a recording guide screen**
 
   It shows how to film before you upload.
-- [ ] **Feature 2: Save past analyses**
+- [x] **Feature 2: Save past analyses**
 
   Keep the joints of every analysed set on the device, and list them. Opening one shows the skeleton, reps and checks without the video.
-- [ ] **Feature 3: Make it installable**
+- [x] **Feature 3: Make it installable**
 
   Turn it into a PWA, with the models cached for offline use.
 ### Epic 12: Protect the app from hackers
