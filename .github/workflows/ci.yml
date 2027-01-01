@@ -36,12 +36,15 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
-      - run: pnpm test:coverage
+      # Both kinds of tests fail when they cover less than 100% of the code. GitHub then blocks the merge.
+      - name: Unit tests with 100% coverage
+        run: pnpm test:coverage
       - run: pnpm build
       # The models aren't in git, so download the two the browser tests use.
       - run: pnpm models lite full
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:playwright
+      - name: Browser tests with 100% coverage
+        run: pnpm test:playwright
       # Keep the reports, also when a test fails.
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}

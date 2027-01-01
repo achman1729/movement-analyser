@@ -55,6 +55,8 @@ export const ANGLE_LABELS: Record<AngleName, string> = {
 /** The angles of a whole set: a list per angle, with one number per frame. Null where unknown. */
 export interface SetAngles {
   side: Side
+  /** The joints the angles were measured on, after cleaning. */
+  joints: (Skeleton | null)[]
   angles: Record<AngleName, (number | null)[]>
 }
 
@@ -106,5 +108,5 @@ export function measureAngles(frames: (Skeleton | null)[], fps: number): SetAngl
     angles.torso.push(lean(hip, shoulder, facing))
     angles.shin.push(lean(ankle, knee, facing))
   }
-  return { side, angles }
+  return { side, joints: clean, angles }
 }

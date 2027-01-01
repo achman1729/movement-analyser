@@ -1,17 +1,17 @@
 /**
- * Purpose: Your own labels for a clip: where each rep is, whether it was deep enough, and the angle
+ * Purpose: Your own labels for a clip: where each rep is, how deep it was, and the angle
  * of the knee in a few frames. They are the right answers that the app is checked against later.
  * How it works: You mark every rep at its bottom, so the number of marks is the number of reps. The
  * labels of one clip go into one file, next to the file with its joints.
  */
+import type { Depth } from './depth'
 import type { Point } from './types'
 
 /** Your verdict on one rep. */
 export interface RepLabel {
   /** The bottom of the rep, in seconds. */
   time: number
-  /** Whether the hip went down to the height of the knee, or lower. */
-  deep: boolean
+  depth: Depth
 }
 
 /** The three points that make the angle of a knee, in video pixels. */
@@ -59,19 +59,27 @@ const roundPoint = ({ x, y }: Point): Point => ({ x: round(x, 1), y: round(y, 1)
 /** The labels of a clip as saved to a file. */
 interface LabelsFile extends ClipLabels {
   format: 'movement-analyser-labels'
-  version: 1
+  version: 2
   /** File name of the video. */
   clip: string
+}
+
+/** The first version of the file only knew two levels: as low as the knee, or not. */
+interface OldLabelsFile {
+  format: 'movement-analyser-labels'
+  version: 1
+  reps: { time: number; deep: boolean }[]
+  knees: KneeLabel[]
 }
 
 /** Turns the labels of a clip into the text of a JSON file. */
 export function labelsToJson(clip: string, { reps, knees }: ClipLabels): string {
   const file: LabelsFile = {
     format: 'movement-analyser-labels',
-    version: 1,
+    version: 2,
     clip,
     // Thousandths of a second are more than enough to find the frame again.
-    reps: reps.map(({ time, deep }) => ({ time: round(time, 3), deep })),
+    reps: reps.map(({ time, depth }) => ({ time: round(time, 3), depth })),
     knees: knees.map(({ time, hip, knee, ankle }) => ({
       time: round(time, 3),
       hip: roundPoint(hip),
@@ -84,9 +92,14 @@ export function labelsToJson(clip: string, { reps, knees }: ClipLabels): string 
 
 /** Reads saved labels back. Throws an error if the text is something else. */
 export function labelsFromJson(text: string): ClipLabels {
-  const file = JSON.parse(text) as LabelsFile
-  if (file.format !== 'movement-analyser-labels' || file.version !== 1) {
+  const file = JSON.parse(text) as LabelsFile | OldLabelsFile
+  if (file.format !== 'movement-analyser-labels' || file.version > 2) {
     throw new Error('This file has no labels from the movement analyser.')
   }
-  return { reps: file.reps, knees: file.knees }
+  if (file.version === 2) return { reps: file.reps, knees: file.knees }
+  const reps = file.reps.map(({ time, deep }): RepLabel => ({
+    time,
+    depth: deep ? 'close' : 'shallow',
+  }))
+  return { reps, knees: file.knees }
 }

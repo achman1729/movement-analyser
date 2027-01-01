@@ -87,6 +87,7 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   await expect(page.getByRole('row', { name: 'Reading the video' })).toContainText('in one go')
   await expect(page.getByRole('row', { name: 'Frames read' })).toContainText(`${FRAMES}`)
   await expect(page.getByRole('row', { name: 'Person found in' })).toContainText(`${FRAMES} frames`)
+  await expect(page.getByRole('heading', { name: '1 rep', exact: true })).toBeVisible()
 
   // Jump to the bottom of the squat.
   await jumpTo(page, BOTTOM.time)
@@ -114,6 +115,16 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   expect(await isDrawn(page), 'skeleton after playing').toBe(true)
   // The browser can stop between two pictures, so allow one frame of difference.
   expect(Math.abs(shown[shown.length - 1] - (time * 30 + 1))).toBeLessThan(2)
+
+  // Pressing a rep takes the video to its bottom, and the slider can move it frame by frame.
+  const reps = page.getByRole('region', { name: 'Reps' })
+  await expect(reps.getByRole('row', { name: 'Rep 1' })).toContainText(/\d° below.*\d s/)
+  await reps.getByRole('button', { name: 'Rep 1' }).click()
+  const slider = reps.getByRole('slider', { name: 'Moment in the video' })
+  await expect(slider).toHaveAttribute('aria-valuetext', '1.5 seconds')
+  const atBottom = Number(await slider.inputValue())
+  await slider.press('ArrowRight')
+  await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeVisible()
 
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')
@@ -253,10 +264,11 @@ test('labels the reps of a clip', async ({ page }) => {
   await press('Deep enough')
   await press('Too shallow')
   await expect(reps).toHaveText([/Rep 1.*Deep enough/, /Rep 2.*Too shallow/])
+  await press('Close enough')
 
   // The first one was a mistake.
   await press('Delete rep 1')
-  await expect(reps).toHaveText([/Rep 1.*Too shallow/])
+  await expect(reps).toHaveText([/Rep 1.*Close enough/])
   await jumpTo(page, 0)
   await expect(page.getByText(/^0\.00 s$/)).toBeVisible()
   await reps.getByRole('button').first().click()
@@ -267,7 +279,7 @@ test('labels the reps of a clip', async ({ page }) => {
   const file = await download
   expect(file.suggestedFilename()).toBe('drawn-squat-3s.labels.json')
   const [rep] = labelsFromJson(await readFile(await file.path(), 'utf8')).reps
-  expect(rep.deep).toBe(false)
+  expect(rep.depth).toBe('close')
   expect(Math.abs(rep.time - BOTTOM.time)).toBeLessThan(0.03)
 })
 
@@ -331,6 +343,7 @@ test('says what it cannot see', async ({ page }) => {
   await startAnalysis(page, UPPER_BODY, 'lite')
   await waitForResult(page)
   await expect(page.getByText('many were read twice')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '0 reps' })).toBeVisible()
 
   await jumpTo(page, 0.2)
   await expect(page.getByText('knee not visible')).toBeVisible()

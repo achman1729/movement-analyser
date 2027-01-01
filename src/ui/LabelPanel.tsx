@@ -1,7 +1,7 @@
 /**
- * Purpose: Lets you label a clip yourself: how many reps it has, which were deep enough, and the
- * angle of the knee in a few frames.
- * How it works: You pause at the bottom of a rep and press one of two buttons. Every change is kept
+ * Purpose: Lets you label a clip yourself: how many reps it has, how deep each one was, and
+ * the angle of the knee in a few frames.
+ * How it works: You pause at the bottom of a rep and press one of three buttons. Every change is kept
  * on this device straight away (storage/keptLabels.ts). It's folded away at first, because labels
  * are only needed to check the app, and not to use it.
  */
@@ -17,6 +17,7 @@ import {
 } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { DEPTHS, type Depth } from '../engine/depth'
 import { angleDeg } from '../engine/geometry'
 import { addKnee, addRep, labelsToJson, type ClipLabels } from '../engine/labels'
 import { frameIndexAt, frameTime } from '../engine/recording'
@@ -27,6 +28,9 @@ import { KneeMeasure } from './KneeMeasure'
 
 /** The step buttons move this many frames per second. Most phones film 30 or 60. */
 const STEPS_PER_SECOND = 30
+
+/** What the page calls each level of depth. */
+const depthNames = new Map(DEPTHS)
 
 interface LabelPanelProps {
   clip: File
@@ -95,22 +99,22 @@ function LabelTools({ clip, player, overlay }: Readonly<LabelPanelProps>) {
   }
 
   const { reps, knees } = labels
-  const judge = (deep: boolean) => change({ ...labels, reps: addRep(reps, { time, deep }) })
+  const judge = (depth: Depth) => change({ ...labels, reps: addRep(reps, { time, depth }) })
 
   return (
     <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
       <Typography variant="body2" color="textSecondary">
-        Pause at the bottom of each rep, then judge it yourself. Deep enough means that the hip is
-        as low as the knee, or lower.
+        Pause at the bottom of each rep, then judge it yourself. Close enough: your thigh is
+        parallel to the ground. Deep enough: the top of your thigh at the hip is lower than the top
+        of your knee. Too shallow: you got at least halfway down, but not close enough.
       </Typography>
       <FrameSteps player={player} time={time} />
       <Stack direction="row" spacing={1}>
-        <Button variant="outlined" onClick={() => judge(true)}>
-          Deep enough
-        </Button>
-        <Button variant="outlined" onClick={() => judge(false)}>
-          Too shallow
-        </Button>
+        {DEPTHS.map(([depth, name]) => (
+          <Button key={depth} variant="outlined" onClick={() => judge(depth)}>
+            {name}
+          </Button>
+        ))}
       </Stack>
       <List dense disablePadding aria-label="Reps" sx={{ alignSelf: 'stretch' }}>
         {reps.map((rep, index) => (
@@ -118,7 +122,7 @@ function LabelTools({ clip, player, overlay }: Readonly<LabelPanelProps>) {
             key={rep.time}
             name={`Rep ${index + 1}`}
             time={rep.time}
-            value={rep.deep ? 'Deep enough' : 'Too shallow'}
+            value={depthNames.get(rep.depth)!}
             player={player}
             onDelete={() => change({ ...labels, reps: reps.filter((other) => other !== rep) })}
           />

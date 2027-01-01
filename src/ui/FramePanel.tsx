@@ -1,6 +1,6 @@
 /**
  * Purpose: Follows the replay: draws the skeleton over the video and shows the angles of that frame,
- * with a chart of the whole set below.
+ * with the reps above it and a chart of the whole set below.
  * How it works: It hears about every picture the video shows (video/followVideo.ts), up to 60 times a
  * second. That's why it's a component of its own: only this small panel is built again each time,
  * and not the whole page.
@@ -8,9 +8,11 @@
 import { Paper, Typography } from '@mui/material'
 import { lazy, type RefObject, Suspense, useEffect, useMemo, useState } from 'react'
 import { ANGLE_LABELS, ANGLE_NAMES, measureAngles, type AngleName } from '../engine/angles'
+import { measureReps } from '../engine/measureReps'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
 import { followVideo } from '../video/followVideo'
 import { showSkeleton } from './drawSkeleton'
+import { RepPanel } from './RepPanel'
 
 interface FramePanelProps {
   recording: Recording
@@ -33,7 +35,9 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
   // The frame on screen.
   const [index, setIndex] = useState(0)
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
-  const { side, angles } = useMemo(() => measureAngles(frames, fps), [frames, fps])
+  const set = useMemo(() => measureAngles(frames, fps), [frames, fps])
+  const reps = useMemo(() => measureReps(set, fps), [set, fps])
+  const { side, angles } = set
 
   useEffect(
     () =>
@@ -47,6 +51,7 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
 
   return (
     <>
+      <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />
       <Paper component="section" variant="outlined" sx={{ p: 2 }}>
         <Typography>
           Frame {index + 1} of {frames.length} · {frameTime(index, fps).toFixed(2)} s
