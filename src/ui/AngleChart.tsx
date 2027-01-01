@@ -10,7 +10,7 @@ import { LineChart } from '@mui/x-charts/LineChart'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { ANGLE_LABELS, ANGLE_NAMES, type SetAngles } from '../engine/angles'
 import { frameTime } from '../engine/recording'
-import { followVideo, jumpTo } from '../video/followVideo'
+import { followVideo, jumpTo, type Player } from '../video/followVideo'
 
 /** One colour per angle, checked for colour blindness. Dark pages need slightly different ones. */
 const COLORS = {
@@ -19,7 +19,7 @@ const COLORS = {
 }
 
 /** A line at the moment the video shows. */
-function Cursor({ player }: Readonly<{ player: HTMLVideoElement }>) {
+function Cursor({ player }: Readonly<{ player: Player }>) {
   const [time, setTime] = useState(0)
   useEffect(() => followVideo(player, setTime), [player])
   return <ChartsReferenceLine x={time} lineStyle={{ strokeWidth: 2 }} />
@@ -28,7 +28,7 @@ function Cursor({ player }: Readonly<{ player: HTMLVideoElement }>) {
 interface AngleChartProps {
   angles: SetAngles['angles']
   fps: number
-  player: HTMLVideoElement
+  player: Player
 }
 
 function AngleChart({ angles, fps, player }: Readonly<AngleChartProps>) {

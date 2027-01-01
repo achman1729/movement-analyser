@@ -20,7 +20,7 @@ import {
 import { memo, useMemo } from 'react'
 import type { RepMeasures } from '../engine/measureReps'
 import { frameTime } from '../engine/recording'
-import { jumpTo } from '../video/followVideo'
+import { jumpTo, type Player } from '../video/followVideo'
 import { describeRep, REP_COLUMNS } from './describeRep'
 
 interface RepTableProps {
@@ -28,7 +28,7 @@ interface RepTableProps {
   /** The rep on screen, counted from 0, or -1 between two reps. */
   current: number
   fps: number
-  player: HTMLVideoElement
+  player: Player
 }
 
 const RepTable = memo(function RepTable({ reps, current, fps, player }: Readonly<RepTableProps>) {
@@ -68,7 +68,7 @@ interface RepPanelProps {
   index: number
   total: number
   fps: number
-  player: HTMLVideoElement
+  player: Player
 }
 
 export function RepPanel({ reps, index, total, fps, player }: Readonly<RepPanelProps>) {

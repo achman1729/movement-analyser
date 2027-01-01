@@ -20,12 +20,17 @@ import { recordingToJson, type CameraView, type Recording } from './engine/recor
 import { errorMessage } from './errorMessage'
 import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
+import { deleteSet, keepSet, openSet, type PastSet } from './storage/pastSets'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
+import { describeKept } from './ui/describePastSet'
 import { downloadText, jsonNameFor } from './ui/download'
 import { showSkeleton } from './ui/drawSkeleton'
 import { FramePanel } from './ui/FramePanel'
+import { GuidePanel } from './ui/GuidePanel'
 import { LabelPanel } from './ui/LabelPanel'
+import { OpenedSet } from './ui/OpenedSet'
+import { PastSets } from './ui/PastSets'
 import { LAYER } from './ui/theme'
 import { TimingPanel } from './ui/TimingPanel'
 import { analyseVideo, type Analysis } from './video/analyseVideo'
@@ -76,6 +81,10 @@ export default function App() {
   // What the app knows so far. `video` is the player on the page and its file, once loaded.
   const [video, setVideo] = useState<{ player: HTMLVideoElement; file: File } | null>(null)
   const [status, setStatus] = useState<Status>({ step: 'idle' })
+  // A set from before that you opened, and the key it's stored under.
+  const [past, setPast] = useState<{ key: PastSet; recording: Recording } | null>(null)
+  // Whether the last analysis could be added to the past sets.
+  const [kept, setKept] = useState(true)
   // A place on top of the video, where the labels panel can let you measure a frame.
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null)
 
@@ -114,7 +123,20 @@ export default function App() {
     showSkeleton(canvasRef.current, null)
     setClip(file && { file, url: URL.createObjectURL(file) })
     setVideo(null)
+    setPast(null)
     setStatus({ step: 'idle' })
+  }
+
+  /** Opens a set from before. Nothing happens if another tab just deleted it. */
+  async function handleOpen(key: PastSet) {
+    const recording = await openSet(key)
+    setPast(recording && { key, recording })
+  }
+
+  /** Deletes the open set, and goes back to the list. */
+  async function handleDelete(key: PastSet) {
+    await deleteSet(key)
+    setPast(null)
   }
 
   /** A clip was chosen: show it, and keep it for a refresh. */
@@ -166,6 +188,7 @@ export default function App() {
         },
         controller.signal,
       )
+      setKept(await keepSet(result.recording))
       setStatus({ step: 'done', analysis: result })
     } catch (error) {
       showSkeleton(canvasRef.current, null)
@@ -278,7 +301,7 @@ export default function App() {
         </Stack>
         {status.step === 'failed' && <Alert severity="error">{status.message}</Alert>}
 
-        {clip ? (
+        {clip && (
           // As wide as the page, but never taller than three quarters of the screen.
           <Box
             sx={{
@@ -319,8 +342,23 @@ export default function App() {
             />
             <Box ref={setOverlay} sx={{ ...LAYER, pointerEvents: 'none' }} />
           </Box>
-        ) : (
-          <Typography color="textSecondary">Choose a video of a set to start.</Typography>
+        )}
+
+        {/* Without a video: a set from before, or the list of them and how to film a new one. It waits
+            until it's sure there is no video from before a refresh. */}
+        {!clip && !restoring && past && (
+          <OpenedSet
+            recording={past.recording}
+            onClose={() => setPast(null)}
+            onDelete={() => handleDelete(past.key)}
+          />
+        )}
+        {!clip && !restoring && !past && (
+          <>
+            <Typography color="textSecondary">Choose a video of a set to start.</Typography>
+            <PastSets onOpen={handleOpen} />
+            <GuidePanel />
+          </>
         )}
 
         {/* Each clip gets a panel of its own, with its own labels. */}
@@ -335,6 +373,9 @@ export default function App() {
         {analysis && (
           <>
             <TimingPanel analysis={analysis} />
+            <Typography variant="body2" color="textSecondary">
+              {describeKept(kept)}
+            </Typography>
             <Button
               variant="outlined"
               onClick={() => saveJoints(analysis.recording)}

@@ -234,6 +234,39 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   await expect(other.getByLabel('Model')).toHaveValue('full')
 })
 
+test('shows how to film until there is a video', async ({ page }) => {
+  await page.goto('/')
+  const guide = page.getByRole('region', { name: 'How to film your set' })
+  await expect(guide.getByText('Film straight from the side')).toBeVisible()
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await expect(guide).toBeHidden()
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await expect(guide).toBeVisible()
+})
+
+test('keeps the sets you analysed, and opens them without the video', async ({ page }) => {
+  await startAnalysis(page, SQUAT, 'lite', '30')
+  await waitForResult(page)
+  await expect(page.getByText('This set is in your past sets')).toBeVisible()
+  await page.getByRole('button', { name: 'Remove' }).click()
+
+  const open = page.getByRole('region', { name: 'Past sets' }).getByRole('button')
+  await open.click()
+  await expect(page.getByRole('heading', { name: 'drawn-squat-3s.mp4' })).toBeVisible()
+  await page.getByRole('button', { name: 'Rep 1', exact: true }).click()
+  await expect(page.getByText(/Frame 4\d of 90/)).toBeVisible()
+  expect(await isDrawn(page)).toBe(true)
+
+  // It's still there after a refresh, until you delete it.
+  await page.reload()
+  await open.click()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await open.click()
+  await page.getByRole('button', { name: 'Delete this set' }).click()
+  await expect(page.getByText('Choose a video of a set to start.')).toBeVisible()
+  await expect(open).toBeHidden()
+})
+
 test('removes the video', async ({ page }) => {
   await page.goto('/')
   const remove = page.getByRole('button', { name: 'Remove' })

@@ -6,11 +6,21 @@
  * the video is paused.
  */
 
+/** The parts of a video player that the panels use. A set without its video has a stand-in. */
+export type Player = Pick<
+  HTMLVideoElement,
+  | 'currentTime'
+  | 'requestVideoFrameCallback'
+  | 'cancelVideoFrameCallback'
+  | 'addEventListener'
+  | 'removeEventListener'
+>
+
 /**
  * Calls `onTime` with the time of each frame the video shows: while it plays, and after you
  * pause or scrub. Returns a function that stops it.
  */
-export function followVideo(video: HTMLVideoElement, onTime: (time: number) => void): () => void {
+export function followVideo(video: Player, onTime: (time: number) => void): () => void {
   let request = video.requestVideoFrameCallback(function onFrame(_now, frame) {
     onTime(frame.mediaTime)
     request = video.requestVideoFrameCallback(onFrame)
@@ -28,6 +38,6 @@ export function followVideo(video: HTMLVideoElement, onTime: (time: number) => v
 }
 
 /** Moves the video to a moment, in seconds. */
-export function jumpTo(video: HTMLVideoElement, time: number): void {
+export function jumpTo(video: Player, time: number): void {
   video.currentTime = time
 }
