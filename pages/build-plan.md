@@ -93,7 +93,7 @@ Six checks make up v1, with a seventh, back rounding, on trial. Every threshold 
 
 | Check | What it measures | Flag when (starting threshold) |
 | --- | --- | --- |
-| Depth | Thigh angle (hip–knee line against horizontal) at the bottom | Above your own goal: 33° above level for chair height, 8° for parallel, 0.5° below level for below parallel |
+| Depth | Thigh angle (hip–knee line against horizontal) at the bottom | More than 5° above your own depth, but parallel (8° above level) is always enough. Without a mobility check, 33° above level counts |
 | Depth consistency | Bottom thigh angle across the set | Spread between reps is over 8° |
 | Hips rising first | Torso lean during the first third of the ascent | Lean grows by more than 10° |
 | Bar drift | Shoulder position (the bar’s stand-in) over mid-foot, against where the rep started | Moves more than 35% of foot length forwards or back |
@@ -367,19 +367,19 @@ Feature 1, the filming, moved to Epic 14.
 
 ### Epic 9: Count and measure reps
 
-- [ ] **Feature 1: Detect reps**
+- [x] **Feature 1: Detect reps**
 
   Use two thresholds on the profile’s rep signal (hip height for squats), and ignore the walkout and re-rack.
-- [ ] **Feature 2: Measure each rep**
+- [x] **Feature 2: Measure each rep**
 
   Bottom angles, descent, pause and ascent times, torso lean and bar drift.
-- [ ] **Feature 3: Show a rep table**
+- [x] **Feature 3: Show a rep table**
 
   Add rep markers on the video scrubber too.
-- [ ] **Feature 4: Score the app**
+- [x] **Feature 4: Score the app**
 
   Write the evaluation script that scores the engine against your labels.
-- [ ] **Feature 5: Label the depth in three levels**
+- [x] **Feature 5: Label the depth in three levels**
 
   Too shallow, close enough or deep enough, in the label panel and in the score.
 ### Epic 10: Check squat form
@@ -393,9 +393,10 @@ Feature 1, the filming, moved to Epic 14.
 - [ ] **Feature 3: Warn about bad clips**
 
   Add camera-angle and visibility warnings.
-- [ ] **Feature 4: Choose your own depth goal**
+- [ ] **Feature 4: Judge the depth by your own mobility**
 
-  Chair height, parallel or below parallel. A rep is only flagged when it stops above your own goal, because not every body can reach parallel.
+  Film 3 slow squats as deep as is comfortable. That is your own depth, and later squats are judged by it. You can also choose chair height, parallel or below parallel.
+
 ### Epic 11: Take it to the gym
 
 - [ ] **Feature 1: Add a recording guide screen**
@@ -467,7 +468,7 @@ This comes after Epic 11. The features before it are built and tested on one cli
   One short clip: about 5 squats that stop between halfway and parallel, and 5 deep ones with raised heels.
 - [ ] **Feature 2: Film the library**
 
-  Film and label 20 normal sets, 5 deliberate-fault sets and 5 bad-condition sets. Measure the knee by hand on 10 of the clean ones.
+  Film a mobility check, and film and label 20 normal sets, 5 deliberate-fault sets and 5 bad-condition sets. Measure the knee by hand on 10 of the clean ones.
 - [ ] **Feature 3: Tune the limits**
 
   Stop when fault clips get flagged and clean reps stay quiet. Then take the word trial off the checks.
