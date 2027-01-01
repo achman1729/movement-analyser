@@ -384,16 +384,16 @@ Feature 1, the filming, moved to Epic 14.
   Too shallow, close enough or deep enough, in the label panel and in the score.
 ### Epic 10: Check squat form
 
-- [ ] **Feature 1: Write the squat profile**
+- [x] **Feature 1: Write the squat profile**
 
   For the side view: joints, rep signal, the six checks and their thresholds. Tell each rep’s depth in the three levels.
-- [ ] **Feature 2: Show flags and a summary**
+- [x] **Feature 2: Show flags and a summary**
 
   Each flag jumps the video to the right moment, and a card sums up the set.
-- [ ] **Feature 3: Warn about bad clips**
+- [x] **Feature 3: Warn about bad clips**
 
   Add camera-angle and visibility warnings.
-- [ ] **Feature 4: Judge the depth by your own mobility**
+- [x] **Feature 4: Judge the depth by your own mobility**
 
   Film 3 slow squats as deep as is comfortable. That is your own depth, and later squats are judged by it. You can also choose chair height, parallel or below parallel.
 
@@ -404,7 +404,7 @@ Feature 1, the filming, moved to Epic 14.
   It shows how to film before you upload.
 - [ ] **Feature 2: Save past analyses**
 
-  Keep them in IndexedDB and list them.
+  Keep the joints of every analysed set on the device, and list them. Opening one shows the skeleton, reps and checks without the video.
 - [ ] **Feature 3: Make it installable**
 
   Turn it into a PWA, with the models cached for offline use.
