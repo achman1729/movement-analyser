@@ -16,7 +16,7 @@ import { measureReps } from '../engine/measureReps'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
 import { keepMobility, keptMobility } from '../storage/keptMobility'
 import { keepSetting, keptSetting } from '../storage/setting'
-import { followVideo } from '../video/followVideo'
+import { followVideo, type Player } from '../video/followVideo'
 import { CheckPanel } from './CheckPanel'
 import { DepthPanel } from './DepthPanel'
 import { describeProblems } from './describeProblems'
@@ -25,7 +25,7 @@ import { RepPanel } from './RepPanel'
 
 interface FramePanelProps {
   recording: Recording
-  player: HTMLVideoElement
+  player: Player
   /** The canvas that lies over the player. */
   canvasRef: RefObject<HTMLCanvasElement | null>
 }
