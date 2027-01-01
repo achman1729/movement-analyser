@@ -21,6 +21,8 @@ export default defineConfig({
   outputDir: 'results',
   use: {
     baseURL: address,
+    // Every test gets its files from the server. Only offline.spec.ts turns this on.
+    serviceWorkers: 'block',
     // When a test fails, keep a step-by-step record of what the page did.
     trace: 'retain-on-failure',
   },

@@ -21,7 +21,7 @@ let answer: Response
 
 beforeEach(() => {
   webGl = { isContextLost: () => true }
-  answer = new Response(null, { headers: { 'content-type': 'application/octet-stream' } })
+  answer = new Response(new Uint8Array([1, 2, 3]))
   vi.stubGlobal('self', { location: { origin: 'http://localhost' } })
   vi.stubGlobal(
     'OffscreenCanvas',
@@ -56,11 +56,12 @@ describe('loadPoseLandmarker', () => {
     const loaded = await load()
     expect(loaded).toMatchObject({ landmarker: model, delegate: 'GPU' })
     expect(loaded.isLost()).toBe(true)
+    expect(fetch).toHaveBeenCalledWith('http://localhost/models/pose_landmarker_full.task')
     expect(create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ wasmLoaderPath: 'loader.js?GPU' }),
       expect.objectContaining({
         baseOptions: {
-          modelAssetPath: 'http://localhost/models/pose_landmarker_full.task',
+          modelAssetBuffer: new Uint8Array([1, 2, 3]),
           delegate: 'GPU',
         },
         runningMode: 'VIDEO',
