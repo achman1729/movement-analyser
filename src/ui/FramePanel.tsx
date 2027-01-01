@@ -1,6 +1,6 @@
 /**
  * Purpose: Follows the replay: draws the skeleton over the video and shows the angles of that frame,
- * with the reps above it and a chart of the whole set below.
+ * with the form checks and the reps above it and a chart of the whole set below.
  * How it works: It hears about every picture the video shows (video/followVideo.ts), up to 60 times a
  * second. That's why it's a component of its own: only this small panel is built again each time,
  * and not the whole page.
@@ -11,6 +11,7 @@ import { ANGLE_LABELS, ANGLE_NAMES, measureAngles, type AngleName } from '../eng
 import { measureReps } from '../engine/measureReps'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
 import { followVideo } from '../video/followVideo'
+import { CheckPanel } from './CheckPanel'
 import { showSkeleton } from './drawSkeleton'
 import { RepPanel } from './RepPanel'
 
@@ -31,7 +32,7 @@ function describe(name: AngleName, angle: number | null): string {
 }
 
 export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanelProps>) {
-  const { frames, fps } = recording
+  const { frames, fps, view } = recording
   // The frame on screen.
   const [index, setIndex] = useState(0)
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
@@ -51,6 +52,8 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
 
   return (
     <>
+      {/* From the front or the back, the angles that the checks need can't be seen. */}
+      {reps.length > 0 && view === 'side' && <CheckPanel reps={reps} fps={fps} player={player} />}
       <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />
       <Paper component="section" variant="outlined" sx={{ p: 2 }}>
         <Typography>
