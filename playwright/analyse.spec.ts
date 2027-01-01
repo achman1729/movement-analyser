@@ -234,6 +234,16 @@ test('keeps your choices after a refresh, until the tab closes', async ({ page, 
   await expect(other.getByLabel('Model')).toHaveValue('full')
 })
 
+test('shows how to film until there is a video', async ({ page }) => {
+  await page.goto('/')
+  const guide = page.getByRole('region', { name: 'How to film your set' })
+  await expect(guide.getByText('Film straight from the side')).toBeVisible()
+  await page.getByLabel('Video').setInputFiles(SQUAT)
+  await expect(guide).toBeHidden()
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await expect(guide).toBeVisible()
+})
+
 test('removes the video', async ({ page }) => {
   await page.goto('/')
   const remove = page.getByRole('button', { name: 'Remove' })

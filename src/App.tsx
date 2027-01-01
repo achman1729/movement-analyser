@@ -25,6 +25,7 @@ import { ChoiceField } from './ui/ChoiceField'
 import { downloadText, jsonNameFor } from './ui/download'
 import { showSkeleton } from './ui/drawSkeleton'
 import { FramePanel } from './ui/FramePanel'
+import { GuidePanel } from './ui/GuidePanel'
 import { LabelPanel } from './ui/LabelPanel'
 import { LAYER } from './ui/theme'
 import { TimingPanel } from './ui/TimingPanel'
@@ -320,7 +321,13 @@ export default function App() {
             <Box ref={setOverlay} sx={{ ...LAYER, pointerEvents: 'none' }} />
           </Box>
         ) : (
-          <Typography color="textSecondary">Choose a video of a set to start.</Typography>
+          // Not while it's still looking for the video from before a refresh.
+          !restoring && (
+            <>
+              <Typography color="textSecondary">Choose a video of a set to start.</Typography>
+              <GuidePanel />
+            </>
+          )
         )}
 
         {/* Each clip gets a panel of its own, with its own labels. */}
