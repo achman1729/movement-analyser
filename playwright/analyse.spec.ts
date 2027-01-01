@@ -365,11 +365,19 @@ test('measures the knee by hand', async ({ page }) => {
 })
 
 test('says what it cannot see', async ({ page }) => {
+  // Someone who did the mobility check some other day.
+  const mobility = { thigh: 20, squats: 3, spread: 2, heelsUp: 0, date: '2027-01-01' }
+  await page.addInitScript(
+    (kept) => localStorage.setItem('mobility', kept),
+    JSON.stringify(mobility),
+  )
   await startAnalysis(page, UPPER_BODY, 'lite')
   await waitForResult(page)
   await expect(page.getByText('many were read twice')).toBeVisible()
   await expect(page.getByRole('heading', { name: '0 reps' })).toBeVisible()
   await expect(page.getByRole('note')).toContainText('ankle, heel, toe')
+  await expect(page.getByText('from 25° above level')).toBeVisible()
+  await expect(page.getByLabel('Judge my squats by')).toHaveValue('own')
 
   await jumpTo(page, 0.2)
   await expect(page.getByText('knee not visible')).toBeVisible()

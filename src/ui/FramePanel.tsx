@@ -8,7 +8,7 @@
 import { Alert, Paper, Typography } from '@mui/material'
 import { lazy, type RefObject, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { ANGLE_LABELS, ANGLE_NAMES, measureAngles, type AngleName } from '../engine/angles'
-import { DEPTH_TARGETS, limitOf, type DepthTarget } from '../engine/depth'
+import { DEPTH_GOALS, DEPTH_TARGETS, limitOf, type DepthTarget } from '../engine/depth'
 import { SQUAT_LIMITS } from '../engine/limits'
 import { measureMobility, ownLimit, type Mobility } from '../engine/mobility'
 import { checkClip } from '../engine/checkClip'
@@ -48,11 +48,12 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
 
   // How deep your squats should be. Without a mobility check, chair height is enough.
   const [mobility, setMobility] = useState(keptMobility)
-  const [chosen, setTarget] = useState(() =>
-    keptSetting('target', DEPTH_TARGETS, mobility ? 'own' : 'chair'),
+  const [target, setTarget] = useState<DepthTarget>(() =>
+    mobility
+      ? keptSetting('target', DEPTH_TARGETS, 'own')
+      : keptSetting('target', DEPTH_GOALS, 'chair'),
   )
-  useEffect(() => keepSetting('target', chosen), [chosen])
-  const target: DepthTarget = chosen === 'own' && !mobility ? 'chair' : chosen
+  useEffect(() => keepSetting('target', target), [target])
   const depthLimit = target === 'own' ? ownLimit(mobility!) : limitOf(target)
   const handleMobility = useCallback((result: Mobility | null) => {
     setMobility(result)
