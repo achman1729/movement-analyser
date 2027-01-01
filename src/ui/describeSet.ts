@@ -3,16 +3,19 @@
  * How it works: It counts the reps of each depth, and takes the average of the times.
  */
 import type { CheckName } from '../engine/checkReps'
-import { DEPTHS, judgeDepth } from '../engine/depth'
+import { DEPTH_GOALS, levelOf } from '../engine/depth'
 import type { RepMeasures } from '../engine/measureReps'
 
 /** For each check: its name, and what it means when a rep is listed there. */
 export const CHECK_TEXTS: Record<CheckName, [name: string, meaning: string]> = {
-  shallow: ['Too shallow', 'Your thighs stopped above parallel.'],
+  shallow: ['Above your depth', 'You stopped higher than the depth you are judged by.'],
   uneven: ['Uneven depth', 'You stopped clearly higher than in your deepest rep.'],
   hipsFirst: ['Hips rising first', 'Your torso tipped forward at the start of the way up.'],
   drift: ['Bar drift', 'The bar moved far forward or back.'],
-  heels: ['Heels lifting', 'Your heel came off the floor.'],
+  heels: [
+    'Heels lifting',
+    'Your heel came up. Stiff ankles can cause that, and a small raise under your heels can help.',
+  ],
   slower: ['Slowing down', 'Coming up took much longer than in your first rep.'],
 }
 
@@ -23,10 +26,10 @@ function average(times: number[]): string {
   return `${(sum / times.length).toFixed(1)} s`
 }
 
-/** Sums up a set with at least one rep, such as "1 too shallow, 3 close enough. …". */
+/** Sums up a set with at least one rep, such as "1 chair height, 3 parallel. …". */
 export function describeSet(reps: RepMeasures[]): string {
-  const counts = DEPTHS.flatMap(([depth, name]) => {
-    const count = reps.filter(({ thigh }) => thigh !== null && judgeDepth(thigh) === depth).length
+  const counts = DEPTH_GOALS.flatMap(([level, name]) => {
+    const count = reps.filter(({ thigh }) => thigh !== null && levelOf(thigh) === level).length
     return count > 0 ? [`${count} ${name.toLowerCase()}`] : []
   })
   const depths = counts.length > 0 ? counts.join(', ') : 'Depth not visible'

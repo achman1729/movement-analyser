@@ -131,12 +131,25 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
 
   // The checks point out the heel that the drawing lifts, and take the video there.
   const checks = page.getByRole('region', { name: 'Form checks' })
-  await expect(checks).toContainText('1 deep enough')
+  await expect(checks).toContainText('1 below parallel')
   await checks.getByRole('button', { name: 'Heels lifting in rep 1' }).click()
   await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeHidden()
   const bar = checks.getByRole('checkbox', { name: /Bar on my back/ })
   await bar.check()
   await bar.uncheck()
+
+  // This video as a mobility check: it becomes your own depth, until you delete it.
+  const depth = page.getByRole('region', { name: 'My depth' })
+  const judgedBy = depth.getByLabel('Judge my squats by')
+  await expect(judgedBy).toHaveValue('chair')
+  await depth.getByRole('button', { name: 'Use this video as my mobility check' }).click()
+  await expect(depth).toContainText(/went down to \d° below level/)
+  await expect(depth).toContainText('Film 3 squats')
+  await expect(judgedBy).toHaveValue('own')
+  await depth.getByRole('button', { name: 'Delete my depth' }).click()
+  await expect(judgedBy).toHaveValue('chair')
+  await judgedBy.selectOption('deep')
+  await expect(checks).not.toContainText('Above your depth')
 
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')

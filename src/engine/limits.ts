@@ -16,6 +16,11 @@ export const SQUAT_LIMITS = {
   closeEnough: 8,
   /** From here down, the top of the thigh is lower than the knee: -1.0° was judged deep, 0.2° not. */
   deepEnough: -0.5,
+  /**
+   * How many degrees above your own depth a rep may stop. In 22 squats of one clip, the depth varied
+   * by about 2° from rep to rep.
+   */
+  ownMargin: 5,
   /** How many degrees higher than the deepest rep of the set a thigh may stop. */
   depthSpread: 8,
   /** How many degrees the torso may tip forward at the start of the way up. */

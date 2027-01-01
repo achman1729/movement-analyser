@@ -4,7 +4,7 @@
  * just before and just past its limit. Runs with `pnpm test`, without a browser.
  */
 import { describe, expect, it } from 'vitest'
-import { checkReps, type CheckName } from './checkReps'
+import { checkReps, type CheckName, type SetDetails } from './checkReps'
 import type { RepMeasures } from './measureReps'
 
 /** A rep with nothing wrong. */
@@ -23,10 +23,10 @@ const GOOD: RepMeasures = {
   leanGrowth: { value: 1, frame: 12 },
 }
 
-const check = (reps: Partial<RepMeasures>[], hasBar = true) =>
+const check = (reps: Partial<RepMeasures>[], details: Partial<SetDetails> = {}) =>
   checkReps(
     reps.map((rep) => ({ ...GOOD, ...rep })),
-    hasBar,
+    { depthLimit: 8, hasBar: true, ...details },
   )
 
 describe('checkReps', () => {
@@ -56,7 +56,18 @@ describe('checkReps', () => {
   })
 
   it('leaves out the drift when there is no bar', () => {
-    expect(check([{ drift: { value: 0.6, frame: 7 } }], false)).toEqual([])
+    expect(check([{ drift: { value: 0.6, frame: 7 } }], { hasBar: false })).toEqual([])
+  })
+
+  it('only calls a rep too shallow for your own limit', () => {
+    expect(check([{ thigh: 25 }], { depthLimit: 30 })).toEqual([])
+    expect(check([{ thigh: 25 }], { depthLimit: 20 })).toMatchObject([{ check: 'shallow' }])
+    expect(check([{ thigh: -10 }], { depthLimit: 20 })).toEqual([])
+  })
+
+  it('accepts leaning forward to get up from a high squat', () => {
+    const lean = { leanGrowth: { value: 25, frame: 13 } }
+    expect(check([lean], { depthLimit: 30 })).toEqual([])
   })
 
   it('points out nothing that it could not see', () => {
