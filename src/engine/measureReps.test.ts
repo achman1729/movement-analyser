@@ -50,7 +50,9 @@ describe('measureReps', () => {
         descent: 0.4,
         pause: 0.2,
         ascent: 0.3,
-        drift: 0.25,
+        drift: { value: 0.25, frame: 5 },
+        heelRise: { value: expect.closeTo(0), frame: 1 },
+        leanGrowth: { value: 1, frame: 8 },
       },
     ])
   })
@@ -61,28 +63,57 @@ describe('measureReps', () => {
       ...set,
       angles: { ...set.angles, thigh: HEIGHTS.map(() => thigh) },
     })
-    expect(measureReps(thighs(50), 10)).toEqual([])
-    expect(measureReps(thighs(20), 10)).toHaveLength(1)
+    expect(measureReps(thighs(33.1), 10)).toEqual([])
+    expect(measureReps(thighs(33), 10)).toHaveLength(1)
+    // Unless that's as deep as someone can go.
+    expect(measureReps(thighs(50), 10, 55)).toHaveLength(1)
     expect(measureReps(thighs(null), 10)).toHaveLength(1)
   })
 
   it('calls forward the same for someone facing left', () => {
-    expect(measureReps(setOf(squat(-1)), 10)[0].drift).toBe(0.25)
+    expect(measureReps(setOf(squat(-1)), 10)[0].drift!.value).toBe(0.25)
   })
 
   it('gives a drift below 0 when the bar goes back the most', () => {
     const joints = squat().map((skeleton, frame) =>
       frame === 8 ? { ...skeleton, leftShoulder: joint(-10, 840) } : skeleton,
     )
-    expect(measureReps(setOf(joints), 10)[0].drift).toBe(-0.5)
+    expect(measureReps(setOf(joints), 10)[0].drift).toEqual({ value: -0.5, frame: 8 })
   })
 
   it('gives null for what it cannot see', () => {
     const none = HEIGHTS.map(() => null)
     const noFeet = squat().map((skeleton) => ({ ...skeleton, leftToe: undefined }))
-    expect(measureReps(setOf(noFeet, none), 10)[0]).toMatchObject({ torso: null, drift: null })
+    expect(measureReps(setOf(noFeet, none), 10)[0]).toMatchObject({
+      torso: null,
+      drift: null,
+      heelRise: null,
+      leanGrowth: null,
+    })
+    // One frame without anybody in it doesn't matter.
+    const joints = squat().map((skeleton, frame) => (frame === 4 ? null : skeleton))
+    expect(measureReps({ ...setOf(squat()), joints }, 10)[0].drift).toEqual({
+      value: 0.25,
+      frame: 5,
+    })
     const noShoulders = squat().map((skeleton) => ({ ...skeleton, leftShoulder: undefined }))
     expect(measureReps(setOf(noShoulders), 10)[0].drift).toBeNull()
+  })
+
+  it('sees the heel come up, and the torso tip forward on the way up', () => {
+    const joints = squat().map((skeleton, frame) =>
+      frame === 4 ? { ...skeleton, leftHeel: joint(-5, 1007) } : skeleton,
+    )
+    const torso = HEIGHTS.map((_, frame) => (frame === 8 ? 45 : 30))
+    expect(measureReps(setOf(joints, torso), 10)[0]).toMatchObject({
+      heelRise: { value: 0.15, frame: 4 },
+      leanGrowth: { value: 15, frame: 8 },
+    })
+  })
+
+  it('skips a frame where the torso is hidden', () => {
+    const torso = HEIGHTS.map((_, frame) => (frame === 8 ? null : 30))
+    expect(measureReps(setOf(squat(), torso), 10)[0].leanGrowth).toEqual({ value: 0, frame: 7 })
   })
 
   it('ends the pause where the hip is hidden', () => {

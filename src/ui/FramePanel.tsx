@@ -1,16 +1,25 @@
 /**
  * Purpose: Follows the replay: draws the skeleton over the video and shows the angles of that frame,
- * with the reps above it and a chart of the whole set below.
+ * with the warnings, the form checks and the reps above it and a chart of the whole set below.
  * How it works: It hears about every picture the video shows (video/followVideo.ts), up to 60 times a
  * second. That's why it's a component of its own: only this small panel is built again each time,
  * and not the whole page.
  */
-import { Paper, Typography } from '@mui/material'
-import { lazy, type RefObject, Suspense, useEffect, useMemo, useState } from 'react'
+import { Alert, Paper, Typography } from '@mui/material'
+import { lazy, type RefObject, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { ANGLE_LABELS, ANGLE_NAMES, measureAngles, type AngleName } from '../engine/angles'
+import { DEPTH_GOALS, DEPTH_TARGETS, limitOf, type DepthTarget } from '../engine/depth'
+import { SQUAT_LIMITS } from '../engine/limits'
+import { measureMobility, ownLimit, type Mobility } from '../engine/mobility'
+import { checkClip } from '../engine/checkClip'
 import { measureReps } from '../engine/measureReps'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
+import { keepMobility, keptMobility } from '../storage/keptMobility'
+import { keepSetting, keptSetting } from '../storage/setting'
 import { followVideo } from '../video/followVideo'
+import { CheckPanel } from './CheckPanel'
+import { DepthPanel } from './DepthPanel'
+import { describeProblems } from './describeProblems'
 import { showSkeleton } from './drawSkeleton'
 import { RepPanel } from './RepPanel'
 
@@ -31,12 +40,40 @@ function describe(name: AngleName, angle: number | null): string {
 }
 
 export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanelProps>) {
-  const { frames, fps } = recording
+  const { frames, fps, view } = recording
   // The frame on screen.
   const [index, setIndex] = useState(0)
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
   const set = useMemo(() => measureAngles(frames, fps), [frames, fps])
-  const reps = useMemo(() => measureReps(set, fps), [set, fps])
+
+  // How deep your squats should be. Without a mobility check, chair height is enough.
+  const [mobility, setMobility] = useState(keptMobility)
+  const [target, setTarget] = useState<DepthTarget>(() =>
+    mobility
+      ? keptSetting('target', DEPTH_TARGETS, 'own')
+      : keptSetting('target', DEPTH_GOALS, 'chair'),
+  )
+  useEffect(() => keepSetting('target', target), [target])
+  const depthLimit = target === 'own' ? ownLimit(mobility!) : limitOf(target)
+  const handleMobility = useCallback((result: Mobility | null) => {
+    setMobility(result)
+    keepMobility(result)
+    setTarget(result ? 'own' : 'chair')
+  }, [])
+
+  // Someone who can't get halfway down still does squats.
+  const highest = Math.max(SQUAT_LIMITS.halfway, depthLimit)
+  const reps = useMemo(() => measureReps(set, fps, highest), [set, fps, highest])
+  // For the mobility check, any depth counts.
+  const found = useMemo(
+    // That country writes a date as 2027-01-31.
+    () => measureMobility(measureReps(set, fps, Infinity), new Date().toLocaleDateString('en-CA')),
+    [set, fps],
+  )
+  const problems = useMemo(
+    () => describeProblems(checkClip(frames, set, view)),
+    [frames, set, view],
+  )
   const { side, angles } = set
 
   useEffect(
@@ -51,6 +88,25 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
 
   return (
     <>
+      {problems.map((problem) => (
+        // Not an alert, because nothing went wrong in the app itself.
+        <Alert key={problem} severity="warning" role="note">
+          {problem}
+        </Alert>
+      ))}
+      {/* From the front or the back, the angles that the checks need can't be seen. */}
+      {view === 'side' && (
+        <DepthPanel
+          target={target}
+          onTarget={setTarget}
+          mobility={mobility}
+          found={found}
+          onMobility={handleMobility}
+        />
+      )}
+      {view === 'side' && reps.length > 0 && (
+        <CheckPanel reps={reps} depthLimit={depthLimit} fps={fps} player={player} />
+      )}
       <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />
       <Paper component="section" variant="outlined" sx={{ p: 2 }}>
         <Typography>

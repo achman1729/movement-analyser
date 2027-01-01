@@ -126,6 +126,31 @@ test('analyses a clip, replays it with the skeleton and saves the joints', async
   await slider.press('ArrowRight')
   await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeVisible()
 
+  // A good video has no warnings.
+  await expect(page.getByRole('note')).toHaveCount(0)
+
+  // The checks point out the heel that the drawing lifts, and take the video there.
+  const checks = page.getByRole('region', { name: 'Form checks' })
+  await expect(checks).toContainText('1 below parallel')
+  await checks.getByRole('button', { name: 'Heels lifting in rep 1' }).click()
+  await expect(page.getByText(`Frame ${atBottom + 2} of`)).toBeHidden()
+  const bar = checks.getByRole('checkbox', { name: /Bar on my back/ })
+  await bar.check()
+  await bar.uncheck()
+
+  // This video as a mobility check: it becomes your own depth, until you delete it.
+  const depth = page.getByRole('region', { name: 'My depth' })
+  const judgedBy = depth.getByLabel('Judge my squats by')
+  await expect(judgedBy).toHaveValue('chair')
+  await depth.getByRole('button', { name: 'Use this video as my mobility check' }).click()
+  await expect(depth).toContainText(/went down to \d° below level/)
+  await expect(depth).toContainText('Film 3 squats')
+  await expect(judgedBy).toHaveValue('own')
+  await depth.getByRole('button', { name: 'Delete my depth' }).click()
+  await expect(judgedBy).toHaveValue('chair')
+  await judgedBy.selectOption('deep')
+  await expect(checks).not.toContainText('Above your depth')
+
   // Save the joints and open the file the way the app would.
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save joints as JSON' }).click()
@@ -340,10 +365,19 @@ test('measures the knee by hand', async ({ page }) => {
 })
 
 test('says what it cannot see', async ({ page }) => {
+  // Someone who did the mobility check some other day.
+  const mobility = { thigh: 20, squats: 3, spread: 2, heelsUp: 0, date: '2027-01-01' }
+  await page.addInitScript(
+    (kept) => localStorage.setItem('mobility', kept),
+    JSON.stringify(mobility),
+  )
   await startAnalysis(page, UPPER_BODY, 'lite')
   await waitForResult(page)
   await expect(page.getByText('many were read twice')).toBeVisible()
   await expect(page.getByRole('heading', { name: '0 reps' })).toBeVisible()
+  await expect(page.getByRole('note')).toContainText('ankle, heel, toe')
+  await expect(page.getByText('from 25° above level')).toBeVisible()
+  await expect(page.getByLabel('Judge my squats by')).toHaveValue('own')
 
   await jumpTo(page, 0.2)
   await expect(page.getByText('knee not visible')).toBeVisible()
