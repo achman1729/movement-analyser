@@ -18,10 +18,12 @@ import { keepMobility, keptMobility } from '../storage/keptMobility'
 import type { PastSet } from '../storage/pastSets'
 import { keepSetting, keptSetting } from '../storage/setting'
 import { followVideo, type Player } from '../video/followVideo'
+import { BarPanel, type Filmed } from './BarPanel'
 import { CheckPanel } from './CheckPanel'
 import { ComparePanel } from './ComparePanel'
 import { DepthPanel } from './DepthPanel'
 import { describeProblems } from './describeProblems'
+import { drawBar } from './drawBar'
 import { showSkeleton } from './drawSkeleton'
 import { LiftPanel } from './LiftPanel'
 import { OverlayPanel } from './OverlayPanel'
@@ -32,6 +34,8 @@ interface FramePanelProps {
   /** What the recording is stored under, or null if the browser couldn't store it. */
   savedAs: PastSet | null
   player: Player
+  /** The video, or null for a set from before. */
+  filmed: Filmed | null
   /** The canvas that lies over the player. */
   canvasRef: RefObject<HTMLCanvasElement | null>
 }
@@ -45,8 +49,14 @@ function describe(name: AngleName, angle: number | null): string {
   return `${ANGLE_LABELS[name].toLowerCase()} ${value}`
 }
 
-export function FramePanel({ recording, savedAs, player, canvasRef }: Readonly<FramePanelProps>) {
-  const { frames, fps, view } = recording
+export function FramePanel({
+  recording,
+  savedAs,
+  player,
+  filmed,
+  canvasRef,
+}: Readonly<FramePanelProps>) {
+  const { frames, fps, view, bar } = recording
   // The frame on screen.
   const [index, setIndex] = useState(0)
   // The skeleton shows what the model found. The angles come from the joints after cleaning.
@@ -69,7 +79,7 @@ export function FramePanel({ recording, savedAs, player, canvasRef }: Readonly<F
 
   // Someone who can't get halfway down still does squats.
   const highest = Math.max(SQUAT_LIMITS.halfway, depthLimit)
-  const reps = useMemo(() => measureReps(set, fps, highest), [set, fps, highest])
+  const reps = useMemo(() => measureReps(set, fps, highest, bar), [set, fps, highest, bar])
   // For the mobility check, any depth counts.
   const found = useMemo(
     // That country writes a date as 2027-01-31.
@@ -87,9 +97,10 @@ export function FramePanel({ recording, savedAs, player, canvasRef }: Readonly<F
       followVideo(player, (time) => {
         const shown = frameIndexAt(time, fps, frames.length)
         showSkeleton(canvasRef.current, frames[shown])
+        if (bar) drawBar(canvasRef.current, bar, reps, shown)
         setIndex(shown)
       }),
-    [player, canvasRef, frames, fps],
+    [player, canvasRef, frames, fps, bar, reps],
   )
 
   return (
@@ -111,10 +122,19 @@ export function FramePanel({ recording, savedAs, player, canvasRef }: Readonly<F
         />
       )}
       {view === 'side' && reps.length > 0 && (
-        <CheckPanel reps={reps} depthLimit={depthLimit} fps={fps} player={player} />
+        <CheckPanel
+          reps={reps}
+          depthLimit={depthLimit}
+          tracked={bar !== undefined}
+          fps={fps}
+          player={player}
+        />
       )}
       {view === 'side' && <LiftPanel recording={recording} set={set} reps={reps} player={player} />}
       <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />
+      {view === 'side' && reps.length > 0 && (
+        <BarPanel set={set} reps={reps} bar={bar} fps={fps} player={player} filmed={filmed} />
+      )}
       {view === 'side' && reps.length > 1 && <OverlayPanel set={set} reps={reps} />}
       {view === 'side' && reps.length > 0 && (
         <ComparePanel reps={reps} savedAs={savedAs} highest={highest} />

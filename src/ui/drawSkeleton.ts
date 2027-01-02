@@ -35,7 +35,12 @@ export function visibilityColor(visibility: number): string {
 }
 
 /** Draws the current path twice: a dark line keeps the coloured one on top readable anywhere. */
-function strokeWithEdge(ctx: CanvasRenderingContext2D, color: string, width: number, edge: number) {
+export function strokeWithEdge(
+  ctx: CanvasRenderingContext2D,
+  color: string,
+  width: number,
+  edge: number,
+) {
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'
   ctx.lineWidth = edge
   ctx.stroke()

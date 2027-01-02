@@ -30,6 +30,8 @@ interface CheckPanelProps {
   reps: RepMeasures[]
   /** The highest angle of the thigh that is deep enough for you. */
   depthLimit: number
+  /** Whether the bar was followed in the video, so there surely is one. */
+  tracked: boolean
   fps: number
   player: Player
 }
@@ -43,15 +45,14 @@ const BAR: ['yes' | 'no', string][] = [
 export const CheckPanel = memo(function CheckPanel({
   reps,
   depthLimit,
+  tracked,
   fps,
   player,
 }: Readonly<CheckPanelProps>) {
   const [bar, setBar] = useState(() => keptSetting('bar', BAR, 'no'))
   useEffect(() => keepSetting('bar', bar), [bar])
-  const flags = useMemo(
-    () => checkReps(reps, { depthLimit, hasBar: bar === 'yes' }),
-    [reps, depthLimit, bar],
-  )
+  const hasBar = tracked || bar === 'yes'
+  const flags = useMemo(() => checkReps(reps, { depthLimit, hasBar }), [reps, depthLimit, hasBar])
 
   return (
     <Paper component="section" aria-label="Form checks" variant="outlined" sx={{ p: 2 }}>
@@ -68,7 +69,8 @@ export const CheckPanel = memo(function CheckPanel({
       <FormControlLabel
         control={
           <Checkbox
-            checked={bar === 'yes'}
+            checked={hasBar}
+            disabled={tracked}
             onChange={(event) => setBar(event.target.checked ? 'yes' : 'no')}
           />
         }
