@@ -94,7 +94,7 @@ function followFoot(set: SetAngles, rep: Rep, bar?: Bar) {
   const foot = footLength(set, rep)
   const placesOf = (part: 'Shoulder' | 'Heel', axis: 'x' | 'y') =>
     joints.map((skeleton) => skeleton?.[`${side}${part}` as const]?.[axis] ?? null)
-  const barPlaces = bar ? bar.points.map((point) => point && point.x) : placesOf('Shoulder', 'x')
+  const barPlaces = bar ? bar.points.map((point) => point?.x ?? null) : placesOf('Shoulder', 'x')
   const moved = (all: (number | null)[], length = 0) => {
     const places = all.slice(start, end + 1)
     const first = places[0]

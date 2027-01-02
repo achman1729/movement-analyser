@@ -106,10 +106,11 @@ export async function followBar(
     await processFrames(
       count,
       async (index) => (await read(index)).bitmap,
-      async (bitmap, index) => {
+      (bitmap, index) => {
         find(bitmap, index)
         bitmap.close()
         onFrame(index + 1, count)
+        return Promise.resolve()
       },
       signal,
     )
