@@ -32,7 +32,9 @@ export function ChangeTable({ changes, before, after }: Readonly<ChangeTableProp
           <TableHead>
             <TableRow>
               {['', before, after, 'Change'].map((name) => (
-                <TableCell key={name}>{name}</TableCell>
+                <TableCell key={name} sx={{ whiteSpace: 'nowrap' }}>
+                  {name}
+                </TableCell>
               ))}
             </TableRow>
           </TableHead>
@@ -45,7 +47,13 @@ export function ChangeTable({ changes, before, after }: Readonly<ChangeTableProp
                     {name}
                   </TableCell>
                   {values.map((value, column) => (
-                    <TableCell key={[before, after, 'Change'][column]}>{value}</TableCell>
+                    <TableCell
+                      key={[before, after, 'Change'][column]}
+                      // A number stays on one line with its unit. The last column holds words.
+                      sx={{ whiteSpace: column < 2 ? 'nowrap' : undefined }}
+                    >
+                      {value}
+                    </TableCell>
                   ))}
                 </TableRow>
               )

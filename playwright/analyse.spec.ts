@@ -326,6 +326,22 @@ test('judges a clip that is cut short by its lowest moment', async ({ page }) =>
   await expect(page.getByText(/Frame 1\d of 25/)).toBeVisible()
 })
 
+test('lays the first rep over the last', async ({ page }) => {
+  const squat = await drawnSquat()
+  await openPastSet(page, [{ ...squat, view: 'side', frames: [...squat.frames, ...squat.frames] }])
+  const card = page.getByRole('region', { name: 'First and last rep' })
+  const lines = card
+    .getByRole('img', { name: 'Rep 1 and Rep 2 on top of each other' })
+    .locator('path')
+  await expect(lines).toHaveCount(2)
+  const atBottom = await lines.first().getAttribute('d')
+  // The same squat twice, so the figures match.
+  await expect(lines.last()).toHaveAttribute('d', atBottom!)
+  await card.getByRole('slider', { name: 'Moment in the rep' }).press('Home')
+  await expect(lines.first()).not.toHaveAttribute('d', atBottom!)
+  await expect(card.getByText('Nothing clearly changed.')).toBeVisible()
+})
+
 test('compares two sets', async ({ page }) => {
   const squat = { ...(await drawnSquat()), view: 'side' as const }
   await openPastSet(page, [
