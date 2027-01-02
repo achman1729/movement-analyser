@@ -73,7 +73,7 @@ function FollowBar({
   // Another video or another analysis makes this one pointless.
   useEffect(() => () => abortRef.current?.abort(), [])
   const from = reps[0].start
-  const to = reps[reps.length - 1].end
+  const to = reps.at(-1)!.end
 
   /** Waits until the video shows the start of the first rep, and opens that frame. */
   async function handleMark() {
