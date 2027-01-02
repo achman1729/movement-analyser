@@ -214,10 +214,11 @@ These ideas wait until v1 meets every target, roughly in this order.
 3. **Bar speed:** the app follows the plate since Epic 15, and a full-size plate is 45 cm across. That gives the scale for how fast the bar moves.
 4. **History:** compare sets and track depth and speed over the weeks.
 5. **More profiles:** deadlift and curls (side), overhead press (side and front), pull-ups (front and back) and rows (side and back); bench press last, as it is the hardest to track. Each one starts with its own accuracy check.
-6. **Back views:** test MediaPipe early, and move back-view profiles to RTMPose if it loses track of you.
-7. **Live mode:** a light model gives audio cues while you film, then the full analysis runs once you rack the bar.
-8. **Native app:** wrap the web app or move to React Native, only if the browser becomes the bottleneck.
-9. **Public release for other lifters:** parked until v1 is done. When it starts:
+6. **Compare muscles side by side:** two exercises next to each other, showing how hard each muscle works. It waits until the app has more exercises. There is a [prototype with squats](https://claude.ai/artifact/LHvchipPuzvEbGuDVKcJ9J), which only opens for its owner for now.
+7. **Back views:** test MediaPipe early, and move back-view profiles to RTMPose if it loses track of you.
+8. **Live mode:** a light model gives audio cues while you film, then the full analysis runs once you rack the bar.
+9. **Native app:** wrap the web app or move to React Native, only if the browser becomes the bottleneck.
+10. **Public release for other lifters:** parked until v1 is done. When it starts:
    - Pick out the lifter when other people walk through the shot.
    - Test with 10–20 lifters of different builds and clothing, on cheap and current phones.
    - Add a live framing check and default thresholds with presets.
