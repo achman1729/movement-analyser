@@ -63,7 +63,7 @@ A 2026 validation study of BlazePose, the model inside Pose Landmarker, found it
 
 ## Schedule
 
-Fifteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
+Fifteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips. Epic 16 comes after that, as the first addition to v1.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
@@ -83,8 +83,9 @@ Fifteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plu
 | 7 | [Epic 12: Protect the app from hackers](#epic-12-protect-the-app-from-hackers)<br>List of attacks, safe accounts, hostile files, penetration test | The penetration test has no open finding of medium risk or higher |
 | 7 | [Epic 13: Log errors and speed](#epic-13-log-errors-and-speed)<br>Logs on the device, OpenSearch on your computer, signs of a break-in | An error, a slow analysis and a blocked address each show up in OpenSearch |
 | 8 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
+| After v1 | [Epic 16: Show how hard each muscle works](#epic-16-show-how-hard-each-muscle-works)<br>Tension from physics, your weight and the bar, muscles over the video, 3D figure, why it peaks | A squat shows which muscle works hardest at each moment, and why |
 
-Every week has 20 hours, and week 8 is buffer.
+Every week has 20 hours, and week 8 is buffer. Epic 16 has no weeks yet.
 
 Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Epic 14 comes straight after Epics 11 and 15: the features are built on your first clip, and all further filming waits until then. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
@@ -506,6 +507,26 @@ Four things that show people what the app can do. It comes before Epic 14, so th
 - [ ] **Feature 4: Follow the bar**
 
   Press the plate once, and see the path of the bar over the video with how far it moved in centimetres.
+
+### Epic 16: Show how hard each muscle works
+
+This comes after Epic 14, because the muscle numbers are only as good as the joints they come from. There is a [prototype](https://claude.ai/artifact/5cM6mJqSegvN6bgq2cd8Be) for the squat, which only opens for its owner for now. The numbers are estimates, for comparing muscles with each other, and the app has to say so.
+
+- [ ] **Feature 1: Work out the tension**
+
+  Write the physics in TypeScript. The joints and the weights give the turning force at the hip, knee, ankle and back, and that gets split over the muscles.
+- [ ] **Feature 2: Ask for your weight and the bar**
+
+  Both change the forces. Without them, the app can only guess.
+- [ ] **Feature 3: Draw the muscles over the video**
+
+  Colour each muscle by its tension while the set replays. Muscles that a side video can't measure get a neutral colour and no number.
+- [ ] **Feature 4: Show a 3D figure you can turn**
+
+  It does the same squat, with every leg muscle named.
+- [ ] **Feature 5: Explain why it peaks here**
+
+  For each muscle: where in the lift it works hardest, and the reason.
 
 ### Buffer week
 
