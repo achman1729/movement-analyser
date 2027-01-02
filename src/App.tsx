@@ -24,7 +24,7 @@ import { deleteSet, keepSet, openSet, type PastSet } from './storage/pastSets'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
 import { describeKept } from './ui/describePastSet'
-import { downloadText, jsonNameFor } from './ui/download'
+import { downloadText, nameFor } from './ui/download'
 import { showSkeleton } from './ui/drawSkeleton'
 import { FramePanel } from './ui/FramePanel'
 import { GuidePanel } from './ui/GuidePanel'
@@ -61,7 +61,7 @@ type Status =
 
 /** Saves the joints as a file with the clip's name. */
 function saveJoints(recording: Recording) {
-  downloadText(jsonNameFor(recording.clip), recordingToJson(recording))
+  downloadText(nameFor(recording.clip, '.json'), recordingToJson(recording))
 }
 
 export default function App() {

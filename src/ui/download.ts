@@ -1,18 +1,23 @@
 /**
- * Purpose: Saves text as a file on your phone or laptop.
- * How it works: Browsers download through links, so it makes a hidden link to the text, clicks it
+ * Purpose: Saves text or a picture as a file on your phone or laptop.
+ * How it works: Browsers download through links, so it makes a hidden link to it, clicks it
  * and cleans up afterwards.
  */
 
-/** The name of a file that belongs to a clip: squat-01.json for squat-01.mp4. */
-export function jsonNameFor(clip: string, ending = ''): string {
-  return `${clip.replace(/\.[^.]+$/, '')}${ending}.json`
+/** The name of a file that belongs to a clip: squat-01.json for squat-01.mp4, if it ends in ".json". */
+export function nameFor(clip: string, ending: string): string {
+  return `${clip.replace(/\.[^.]+$/, '')}${ending}`
 }
 
-/** Saves text as a file in the browser's downloads. */
+/** Saves the text of a JSON file in the browser's downloads. */
 export function downloadText(fileName: string, text: string): void {
-  // A temporary address for the text, which only exists inside this browser tab.
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  downloadFile(fileName, new Blob([text], { type: 'application/json' }))
+}
+
+/** Saves any file, such as a picture, in the browser's downloads. */
+export function downloadFile(fileName: string, file: Blob): void {
+  // A temporary address for the file, which only exists inside this browser tab.
+  const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
   link.download = fileName

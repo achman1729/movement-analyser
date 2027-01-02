@@ -23,7 +23,7 @@ import { addKnee, addRep, labelsToJson, type ClipLabels } from '../engine/labels
 import { frameIndexAt, frameTime } from '../engine/recording'
 import { keepLabels, keptLabels } from '../storage/keptLabels'
 import { followVideo, jumpTo } from '../video/followVideo'
-import { downloadText, jsonNameFor } from './download'
+import { downloadText, nameFor } from './download'
 import { KneeMeasure } from './KneeMeasure'
 
 /** The step buttons move this many frames per second. Most phones film 30 or 60. */
@@ -163,7 +163,7 @@ function LabelTools({ clip, player, overlay }: Readonly<LabelPanelProps>) {
         variant="outlined"
         disabled={reps.length + knees.length === 0}
         onClick={() =>
-          downloadText(jsonNameFor(clip.name, '.labels'), labelsToJson(clip.name, labels))
+          downloadText(nameFor(clip.name, '.labels.json'), labelsToJson(clip.name, labels))
         }
       >
         Save labels as JSON

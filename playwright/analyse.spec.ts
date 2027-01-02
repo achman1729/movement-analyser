@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { labelsFromJson } from '../src/engine/labels'
 import { KNEE_OFFSET } from '../src/engine/correctKnee'
-import { recordingFromJson } from '../src/engine/recording'
+import { recordingFromJson, type Recording } from '../src/engine/recording'
 import { test } from './coverage'
 
 /** One squat: 3 seconds at 30 frames per second, with the bottom at 1.5 seconds. */
@@ -260,33 +260,90 @@ test('keeps the sets you analysed, and opens them without the video', async ({ p
   // It's still there after a refresh, until you delete it.
   await page.reload()
   await open.click()
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   await open.click()
   await page.getByRole('button', { name: 'Delete this set' }).click()
   await expect(page.getByText('Choose a video of a set to start.')).toBeVisible()
   await expect(open).toBeHidden()
 })
 
+/** Saves the picture of the deepest squat, and returns its size in bytes. */
+async function savePicture(page: Page) {
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save a picture of the deepest one' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('drawn-squat-3s-depth.jpg')
+  return (await readFile(await file.path())).length
+}
+
+test('says whether a lift was deep enough, with a picture', async ({ page }) => {
+  await startAnalysis(page, SQUAT, 'lite')
+  await waitForResult(page)
+  const card = page.getByRole('region', { name: 'Was it deep enough?' })
+  await card.getByRole('button', { name: /: Rep 1$/ }).click()
+  await expect(page.getByText(/Frame 4\d of 90/)).toBeVisible()
+  const withVideo = await savePicture(page)
+
+  // A past set has no video, so its picture has a plain background.
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await page.getByRole('region', { name: 'Past sets' }).getByRole('button').click()
+  expect(await savePicture(page)).not.toBe(withVideo)
+})
+
+/** Puts sets in the browser's storage, as if they were analysed before, and opens the first one. */
+async function openPastSet(page: Page, sets: Recording[]) {
+  await page.goto('/')
+  await expect(page.getByLabel('Video')).toBeEnabled()
+  await page.evaluate(async (recordings) => {
+    const database = await new Promise<IDBDatabase>((resolve) => {
+      const opening = indexedDB.open('movement-analyser')
+      opening.onsuccess = () => resolve(opening.result)
+    })
+    const change = database.transaction('past-sets', 'readwrite')
+    // The list shows the newest first.
+    recordings.forEach((recording, index) =>
+      change.objectStore('past-sets').put(recording, [1000 - index, recording.clip]),
+    )
+    await new Promise((resolve) => (change.oncomplete = resolve))
+    database.close()
+  }, sets)
+  await page.reload()
+  await page.getByRole('region', { name: 'Past sets' }).getByRole('button').first().click()
+}
+
+/** The joints of the drawn squat. */
+const drawnSquat = async () =>
+  recordingFromJson(
+    await readFile(join(import.meta.dirname, '../fixtures/drawn-squat-3s.json'), 'utf8'),
+  )
+
+test('judges a clip that is cut short by its lowest moment', async ({ page }) => {
+  const squat = await drawnSquat()
+  await openPastSet(page, [{ ...squat, view: 'side', frames: squat.frames.slice(35, 60) }])
+  const card = page.getByRole('region', { name: 'Was it deep enough?' })
+  await expect(card.getByText('This video shows no whole squat')).toBeVisible()
+  await card.getByRole('button', { name: /: Lowest moment$/ }).click()
+  await expect(page.getByText(/Frame 1\d of 25/)).toBeVisible()
+})
+
 test('compares two sets', async ({ page }) => {
-  await startAnalysis(page, UPPER_BODY, 'lite')
-  await waitForResult(page)
-  await page.locator('input[type=file]').setInputFiles(SQUAT)
-  await analyseButton(page).click()
-  await waitForResult(page)
+  const squat = { ...(await drawnSquat()), view: 'side' as const }
+  await openPastSet(page, [
+    squat,
+    { ...squat, clip: 'last week.mp4' },
+    { ...squat, clip: 'from the front.mp4', view: 'front' },
+  ])
   const compare = page.getByRole('region', { name: 'Compare two sets' })
   const other = compare.getByLabel('Compare this set with')
-  await other.selectOption({ index: 1 })
-  await expect(compare.getByText('That set has no squats seen from the side.')).toBeVisible()
-  await other.selectOption({ index: 0 })
-  await expect(compare.getByText('That set has no squats')).toBeHidden()
-
-  // The same squat again, so nothing may have changed.
-  await analyseButton(page).click()
-  await waitForResult(page)
+  // Not with itself.
   await expect(other.getByRole('option')).toHaveCount(3)
   await other.selectOption({ index: 1 })
   await expect(compare.getByText('Nothing clearly changed.')).toBeVisible()
   await expect(compare.getByRole('row', { name: /Torso lean/ })).toContainText('about the same')
+  await other.selectOption({ index: 2 })
+  await expect(compare.getByText('That set has no squats seen from the side.')).toBeVisible()
+  await other.selectOption({ index: 0 })
+  await expect(compare.getByText('That set has no squats')).toBeHidden()
 })
 
 test('removes the video', async ({ page }) => {

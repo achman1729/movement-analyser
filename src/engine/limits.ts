@@ -33,6 +33,17 @@ export const SQUAT_LIMITS = {
   slower: 1.4,
 }
 
+/** And the limits for calling a lift deep enough by the rule of powerlifting. */
+export const LIFT_LIMITS = {
+  /**
+   * How many degrees the angle of the thigh may be off. Closer to the limit than this is too close to
+   * call. It's a guess, from a knee angle that was up to 3.6° off in a check by hand.
+   */
+  doubt: 4,
+  /** A clip whose lowest moment has the thigh above this shows somebody standing, and not a squat. */
+  standing: 60,
+}
+
 /**
  * From when a difference between two sets counts, and isn't just the way every rep differs a bit from
  * the next. In 22 squats of one clip, the angles varied by about 2° and the times by 0.05 s.
