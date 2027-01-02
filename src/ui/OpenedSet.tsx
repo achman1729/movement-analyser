@@ -50,7 +50,13 @@ export function OpenedSet({ recording, savedAs, onClose, onDelete }: Readonly<Op
           bgcolor: 'black',
         }}
       />
-      <FramePanel recording={recording} savedAs={savedAs} player={player} canvasRef={canvasRef} />
+      <FramePanel
+        recording={recording}
+        savedAs={savedAs}
+        player={player}
+        filmed={null}
+        canvasRef={canvasRef}
+      />
     </>
   )
 }

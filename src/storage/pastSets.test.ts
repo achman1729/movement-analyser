@@ -7,7 +7,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Recording } from '../engine/recording'
 import { keepVideo, keptVideo } from './keptVideo'
-import { deleteSet, keepSet, listSets, openSet } from './pastSets'
+import { deleteSet, keepSet, listSets, openSet, replaceSet } from './pastSets'
 
 /** A set of one frame with nobody in it. */
 const set = (clip: string): Recording => ({
@@ -39,6 +39,10 @@ it('keeps sets until you delete them, the newest first', async () => {
   ])
 
   expect(await openSet([1000, 'monday.mp4'])).toEqual(set('monday.mp4'))
+  await replaceSet([1000, 'monday.mp4'], { ...set('monday.mp4'), fps: 60 })
+  expect(await replaceSet(null, set('sunday.mp4'))).toBeNull()
+  expect(await openSet([1000, 'monday.mp4'])).toMatchObject({ fps: 60 })
+  expect(await listSets()).toHaveLength(2)
   await deleteSet([1000, 'monday.mp4'])
   expect(await openSet([1000, 'monday.mp4'])).toBeNull()
   expect(await listSets()).toEqual([[2000, 'friday.mp4']])

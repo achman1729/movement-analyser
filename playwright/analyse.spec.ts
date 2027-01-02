@@ -55,6 +55,17 @@ async function clickChart(chart: Locator, share: number) {
   await chart.page().mouse.click(line.x + share * line.width, line.y - 40)
 }
 
+/** Presses a point of the frame to mark, given in its own 540 by 960 pixels, and drags it if asked. */
+async function press(page: Page, x: number, y: number, dx = 0, dy = 0) {
+  const box = await page.getByRole('img', { name: 'Frame to measure' }).boundingBox()
+  if (!box) throw new Error('There is no picture to measure.')
+  const scale = box.width / 540
+  await page.mouse.move(box.x + x * scale, box.y + y * scale)
+  await page.mouse.down()
+  if (dx || dy) await page.mouse.move(box.x + (x + dx) * scale, box.y + (y + dy) * scale)
+  await page.mouse.up()
+}
+
 /** Plays for a second, then pauses. Notes each frame number on the page, and where the video stopped. */
 const replay = (page: Page) =>
   page.locator('video').evaluate(async (video: HTMLVideoElement) => {
@@ -326,6 +337,69 @@ test('judges a clip that is cut short by its lowest moment', async ({ page }) =>
   await expect(page.getByText(/Frame 1\d of 25/)).toBeVisible()
 })
 
+test('follows the bar', async ({ page }) => {
+  await startAnalysis(page, SQUAT, 'lite')
+  await waitForResult(page)
+  const card = page.getByRole('region', { name: 'Bar path' })
+  const rep = card.getByRole('listitem')
+  const mark = card.getByRole('button', { name: 'Mark the plate' })
+  const keep = page.getByRole('button', { name: 'Follow this plate' })
+
+  // Opening it by mistake changes nothing, and a wall can't be followed.
+  await mark.click()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await mark.click()
+  await press(page, 60, 200)
+  await press(page, 64, 200)
+  await expect(page.getByRole('button', { name: 'Too close together' })).toBeDisabled()
+  await press(page, 64, 200, 40, 0)
+  await keep.click()
+  await expect(card.getByRole('alert')).toContainText('nothing to follow')
+
+  // The drawn lifter has no bar, but any round patch will do, such as the head.
+  const squat = await drawnSquat()
+  const ear = squat.frames[0]!.leftEar!
+  const markHead = async () => {
+    await mark.click()
+    await press(page, ear.x, ear.y)
+    await press(page, ear.x + 40, ear.y)
+  }
+
+  // Stop it as soon as it starts.
+  await markHead()
+  await page.evaluate(() => {
+    new MutationObserver((_changes, observer) => {
+      const stop = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Stop')
+      if (stop) observer.disconnect()
+      stop?.click()
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await keep.click()
+  await expect(mark).toBeVisible()
+  await expect(rep).toHaveCount(0)
+
+  await markHead()
+  await keep.click()
+  await expect(rep).toHaveText([/^Rep 1\d+ cm (forward|back)$/], { timeout: 30_000 })
+  await expect(page.getByRole('checkbox', { name: /Bar on my back/ })).toBeDisabled()
+  await rep.getByRole('button').click()
+
+  // The path is the ear's, also in the set as it was kept.
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save joints as JSON' }).click()
+  const { bar, frames } = recordingFromJson(await readFile(await (await download).path(), 'utf8'))
+  const offsets = bar!.points.flatMap((point, i) => {
+    const joint = frames[i]?.leftEar
+    return point && joint ? [Math.hypot(point.x - joint.x, point.y - joint.y)] : []
+  })
+  expect(offsets.length).toBeGreaterThan(40)
+  expect(Math.max(...offsets)).toBeLessThan(25)
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await page.getByRole('region', { name: 'Past sets' }).getByRole('button').first().click()
+  await expect(rep).toHaveText([/^Rep 1\d+ cm (forward|back)$/])
+  await expect(card.getByRole('button', { name: 'Mark the plate' })).toHaveCount(0)
+})
+
 test('lays the first rep over the last', async ({ page }) => {
   const squat = await drawnSquat()
   await openPastSet(page, [{ ...squat, view: 'side', frames: [...squat.frames, ...squat.frames] }])
@@ -452,26 +526,15 @@ test('measures the knee by hand', async ({ page }) => {
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(picture).toBeHidden()
 
-  /** Presses a point of the video, given in its own 540 by 960 pixels, and drags it if asked. */
-  async function press(x: number, y: number, dx = 0, dy = 0) {
-    const box = await picture.boundingBox()
-    if (!box) throw new Error('There is no picture to measure.')
-    const scale = box.width / 540
-    await page.mouse.move(box.x + x * scale, box.y + y * scale)
-    await page.mouse.down()
-    if (dx || dy) await page.mouse.move(box.x + (x + dx) * scale, box.y + (y + dy) * scale)
-    await page.mouse.up()
-  }
-
   // Two arms at a right angle. Then the ankle moves, pressed from a distance.
   await measure.click()
   await expect(page.getByRole('status')).toContainText('Press the hip')
-  await press(150, 600)
-  await press(350, 600)
+  await press(page, 150, 600)
+  await press(page, 350, 600)
   await expect(page.getByRole('status')).toContainText('Press the ankle bone')
-  await press(350, 800)
+  await press(page, 350, 800)
   await expect(page.getByRole('button', { name: 'Keep 90°' })).toBeVisible()
-  await press(400, 850, -200, 0)
+  await press(page, 400, 850, -200, 0)
   await page.getByRole('button', { name: 'Keep 45°' }).click()
   await expect(picture).toBeHidden()
   await expect(knees).toHaveText([/Knee 1 · 1\.5[01] s45°/])

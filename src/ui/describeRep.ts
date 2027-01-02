@@ -9,7 +9,7 @@ import type { RepMeasures } from '../engine/measureReps'
 /** The columns of the table, after the number of the rep. */
 export const REP_COLUMNS = ['Depth', 'Knee', 'Torso lean', 'Down', 'Bottom', 'Up', 'Bar drift']
 
-const UNKNOWN = 'not visible'
+export const UNKNOWN = 'not visible'
 
 const depthNames = new Map(DEPTH_GOALS)
 
@@ -17,7 +17,7 @@ const degrees = (angle: number | null) => (angle === null ? UNKNOWN : `${Math.ro
 const seconds = (time: number) => `${time.toFixed(1)} s`
 
 /** A number with a word for its direction, such as "3° above". */
-function direction(
+export function direction(
   value: number,
   unit: string,
   words: [above: string, zero: string, below: string],

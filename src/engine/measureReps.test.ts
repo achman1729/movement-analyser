@@ -37,6 +37,13 @@ const setOf = (joints: Skeleton[], torso: (number | null)[] = count): SetAngles 
 })
 
 describe('measureReps', () => {
+  it('uses the bar itself once it was followed', () => {
+    const points = HEIGHTS.map((height, frame) => ({ x: frame === 7 ? -6 : 0, y: height }))
+    points[5] = null as never
+    const [rep] = measureReps(setOf(squat()), 10, undefined, { plate: 40, points })
+    expect(rep.drift).toEqual({ value: -0.3, frame: 7 })
+  })
+
   it('measures one rep', () => {
     const reps = measureReps(setOf(squat()), 10)
     expect(reps).toEqual([

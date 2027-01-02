@@ -85,6 +85,14 @@ describe('recording files', () => {
     })
   })
 
+  it('keep the path of the bar', () => {
+    const bar = { plate: 200, points: [{ x: 10.06, y: 20 }, null] }
+    expect(recordingFromJson(recordingToJson({ ...recording, bar })).bar).toEqual({
+      plate: 200,
+      points: [{ x: 10.1, y: 20 }, null],
+    })
+  })
+
   it('are squats when the file is from before exercises were saved', () => {
     const { exercise, ...older } = JSON.parse(recordingToJson(recording)) as Recording
     expect(exercise).toBe('squat')

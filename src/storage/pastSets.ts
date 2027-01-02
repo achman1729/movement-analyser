@@ -13,6 +13,15 @@ export type PastSet = [analysedAt: number, clip: string]
 /** Keeps the joints of a set. Gives its key, or null when the browser can't store them. */
 export async function keepSet(recording: Recording): Promise<PastSet | null> {
   const key: PastSet = [Date.now(), recording.clip]
+  return replaceSet(key, recording)
+}
+
+/** Keeps a changed set in the place of the old one. Does nothing for one that was never stored. */
+export async function replaceSet(
+  key: PastSet | null,
+  recording: Recording,
+): Promise<PastSet | null> {
+  if (!key) return null
   const stored = await withStore('past-sets', (store) => finished(store.put(recording, key)))
   return stored === null ? null : key
 }

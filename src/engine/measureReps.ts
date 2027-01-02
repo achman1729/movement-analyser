@@ -2,12 +2,13 @@
  * Purpose: Measures every rep of a set: how deep it went, how long each part took, how far the torso
  * leaned, how far the bar drifted and whether the heels came up.
  * How it works: findReps says where a rep starts, where it's lowest and where it ends. This reads the
- * angles and the joints between those frames. There is no bar in the joints, so the shoulder stands
- * in for it, because the bar rests there.
+ * angles and the joints between those frames. Until you mark the plate, the shoulder stands in for
+ * the bar, because the bar rests there.
  */
 import type { SetAngles } from './angles'
 import { SQUAT_LIMITS } from './limits'
 import { median } from './median'
+import type { Bar } from './recording'
 import { findReps, type Rep } from './reps'
 
 /** The most something changed in a rep, and the frame where that was. */
@@ -64,7 +65,7 @@ function findPause({ joints, side }: SetAngles, { start, bottom, end }: Rep): [n
 }
 
 /** Of a list with one value per frame, the largest one. Null when nothing was seen. */
-function findPeak(values: (number | null)[], from: number, size = (value: number) => value) {
+export function findPeak(values: (number | null)[], from: number, size = (value: number) => value) {
   let peak: Peak | null = null
   values.forEach((value, index) => {
     if (value === null) return
@@ -73,26 +74,37 @@ function findPeak(values: (number | null)[], from: number, size = (value: number
   return peak as Peak | null
 }
 
-/** How far the shoulder moved forward or back, and the heel up, as parts of the foot's length. */
-function followFoot({ joints, side }: SetAngles, { start, end }: Rep) {
-  const frames = joints.slice(start, end + 1)
-  const feet = frames.flatMap((skeleton) => {
+/**
+ * How long the foot is in the video during a rep. Below 0 for someone facing left. Dividing by it
+ * makes forward positive for both.
+ */
+export function footLength({ joints, side }: SetAngles, { start, end }: Rep): number | undefined {
+  const feet = joints.slice(start, end + 1).flatMap((skeleton) => {
     const heel = skeleton?.[`${side}Heel` as const]
     const toe = skeleton?.[`${side}Toe` as const]
     return heel && toe ? [toe.x - heel.x] : []
   })
-  // Below 0 for someone facing left. Dividing by it makes forward positive for both.
-  const foot = median(feet)
-  const moved = (part: 'Shoulder' | 'Heel', axis: 'x' | 'y', length = 0) => {
-    const places = frames.map((skeleton) => skeleton?.[`${side}${part}` as const]?.[axis] ?? null)
+  return median(feet)
+}
+
+/** How far the bar moved forward or back, and the heel up, as parts of the foot's length. */
+function followFoot(set: SetAngles, rep: Rep, bar?: Bar) {
+  const { joints, side } = set
+  const { start, end } = rep
+  const foot = footLength(set, rep)
+  const placesOf = (part: 'Shoulder' | 'Heel', axis: 'x' | 'y') =>
+    joints.map((skeleton) => skeleton?.[`${side}${part}` as const]?.[axis] ?? null)
+  const barPlaces = bar ? bar.points.map((point) => point && point.x) : placesOf('Shoulder', 'x')
+  const moved = (all: (number | null)[], length = 0) => {
+    const places = all.slice(start, end + 1)
     const first = places[0]
     if (first === null || !length) return places.map(() => null)
     return places.map((place) => (place === null ? null : (place - first) / length))
   }
   return {
-    drift: findPeak(moved('Shoulder', 'x', foot), start, Math.abs),
+    drift: findPeak(moved(barPlaces, foot), start, Math.abs),
     // y runs down, so a heel that comes up gets a smaller y.
-    heelRise: findPeak(moved('Heel', 'y', -Math.abs(foot ?? 0)), start),
+    heelRise: findPeak(moved(placesOf('Heel', 'y'), -Math.abs(foot ?? 0)), start),
   }
 }
 
@@ -109,12 +121,14 @@ function findLeanGrowth(torso: (number | null)[], from: number, end: number): Pe
 
 /**
  * Finds the reps of a set and measures each of them. A dip where the thigh stopped above `highest`,
- * in degrees above level, isn't a squat. Normally that's halfway down.
+ * in degrees above level, isn't a squat. Normally that's halfway down. The bar is there once you
+ * marked its plate.
  */
 export function measureReps(
   set: SetAngles,
   fps: number,
   highest = SQUAT_LIMITS.halfway,
+  bar?: Bar,
 ): RepMeasures[] {
   const { knee, thigh, torso, shin } = set.angles
   const reps = findReps(set.joints, set.side).filter(({ bottom }) => {
@@ -134,7 +148,7 @@ export function measureReps(
       descent: (from - rep.start) / fps,
       pause: (to - from) / fps,
       ascent: (rep.end - to) / fps,
-      ...followFoot(set, rep),
+      ...followFoot(set, rep, bar),
       leanGrowth: findLeanGrowth(torso, to, rep.end),
     }
   })

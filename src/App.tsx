@@ -16,11 +16,11 @@ import {
   Typography,
 } from '@mui/material'
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { recordingToJson, type CameraView, type Recording } from './engine/recording'
+import { recordingToJson, type Bar, type CameraView, type Recording } from './engine/recording'
 import { errorMessage } from './errorMessage'
 import type { ModelVariant } from './pose/messages'
 import { forgetVideo, keepVideo, keptVideo } from './storage/keptVideo'
-import { deleteSet, keepSet, openSet, type PastSet } from './storage/pastSets'
+import { deleteSet, keepSet, openSet, replaceSet, type PastSet } from './storage/pastSets'
 import { keepSetting, keptSetting } from './storage/setting'
 import { ChoiceField } from './ui/ChoiceField'
 import { describeKept } from './ui/describePastSet'
@@ -198,6 +198,21 @@ export default function App() {
     }
   }
 
+  // What the card about the bar needs. Following the bar adds its path to the recording.
+  const filmed = useMemo(() => {
+    if (!analysis || !video || !overlay) return null
+    return {
+      video: video.player,
+      file: video.file,
+      overlay,
+      onBar: (bar: Bar) => {
+        const recording = { ...analysis.recording, bar }
+        setStatus({ step: 'done', analysis: { ...analysis, recording } })
+        void replaceSet(savedAs, recording)
+      },
+    }
+  }, [analysis, video, overlay, savedAs])
+
   // The settings: below each other on a phone, side by side on a laptop. The progress bar moves many
   // times a second, so keep these as they are until one of them changes.
   const settings = useMemo(
@@ -373,6 +388,7 @@ export default function App() {
             recording={analysis.recording}
             savedAs={savedAs}
             player={video.player}
+            filmed={filmed}
             canvasRef={canvasRef}
           />
         )}
