@@ -33,6 +33,19 @@ export const SQUAT_LIMITS = {
   slower: 1.4,
 }
 
+/**
+ * From when a difference between two sets counts, and isn't just the way every rep differs a bit from
+ * the next. In 22 squats of one clip, the angles varied by about 2° and the times by 0.05 s.
+ */
+export const COMPARE_LIMITS = {
+  /** In degrees, between the middle reps of two sets. */
+  angle: 3,
+  /** In seconds. */
+  time: 0.2,
+  /** A single rep can be off by more than the middle one of a set, so there it takes this much more. */
+  singleRep: 1.5,
+}
+
 /** And the limits that decide whether a video is good enough to trust its numbers. */
 export const CLIP_LIMITS = {
   /**

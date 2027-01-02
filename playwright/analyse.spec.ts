@@ -267,6 +267,28 @@ test('keeps the sets you analysed, and opens them without the video', async ({ p
   await expect(open).toBeHidden()
 })
 
+test('compares two sets', async ({ page }) => {
+  await startAnalysis(page, UPPER_BODY, 'lite')
+  await waitForResult(page)
+  await page.locator('input[type=file]').setInputFiles(SQUAT)
+  await analyseButton(page).click()
+  await waitForResult(page)
+  const compare = page.getByRole('region', { name: 'Compare two sets' })
+  const other = compare.getByLabel('Compare this set with')
+  await other.selectOption({ index: 1 })
+  await expect(compare.getByText('That set has no squats seen from the side.')).toBeVisible()
+  await other.selectOption({ index: 0 })
+  await expect(compare.getByText('That set has no squats')).toBeHidden()
+
+  // The same squat again, so nothing may have changed.
+  await analyseButton(page).click()
+  await waitForResult(page)
+  await expect(other.getByRole('option')).toHaveCount(3)
+  await other.selectOption({ index: 1 })
+  await expect(compare.getByText('Nothing clearly changed.')).toBeVisible()
+  await expect(compare.getByRole('row', { name: /Torso lean/ })).toContainText('about the same')
+})
+
 test('removes the video', async ({ page }) => {
   await page.goto('/')
   const remove = page.getByRole('button', { name: 'Remove' })

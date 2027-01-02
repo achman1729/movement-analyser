@@ -7,16 +7,18 @@
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { useRef, useState } from 'react'
 import type { Recording } from '../engine/recording'
+import type { PastSet } from '../storage/pastSets'
 import { StillPlayer } from '../video/stillPlayer'
 import { FramePanel } from './FramePanel'
 
 interface OpenedSetProps {
   recording: Recording
+  savedAs: PastSet
   onClose: () => void
   onDelete: () => void
 }
 
-export function OpenedSet({ recording, onClose, onDelete }: Readonly<OpenedSetProps>) {
+export function OpenedSet({ recording, savedAs, onClose, onDelete }: Readonly<OpenedSetProps>) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [player] = useState(() => new StillPlayer())
   const { clip, width, height } = recording
@@ -48,7 +50,7 @@ export function OpenedSet({ recording, onClose, onDelete }: Readonly<OpenedSetPr
           bgcolor: 'black',
         }}
       />
-      <FramePanel recording={recording} player={player} canvasRef={canvasRef} />
+      <FramePanel recording={recording} savedAs={savedAs} player={player} canvasRef={canvasRef} />
     </>
   )
 }
