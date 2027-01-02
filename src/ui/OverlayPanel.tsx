@@ -29,7 +29,7 @@ interface OverlayPanelProps {
 export const OverlayPanel = memo(function OverlayPanel({ set, reps }: Readonly<OverlayPanelProps>) {
   // It opens at the bottom, where the difference matters most.
   const [percent, setPercent] = useState(50)
-  const pair = useMemo(() => [reps[0], reps[reps.length - 1]], [reps])
+  const pair = useMemo(() => [reps[0], reps.at(-1)!], [reps])
   const box = useMemo(() => boxAround(set, pair), [set, pair])
   const changes = useMemo(() => compareReps([pair[0]], [pair[1]]), [pair])
   const names = ['Rep 1', `Rep ${reps.length}`]
