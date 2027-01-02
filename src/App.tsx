@@ -83,8 +83,8 @@ export default function App() {
   const [status, setStatus] = useState<Status>({ step: 'idle' })
   // A set from before that you opened, and the key it's stored under.
   const [past, setPast] = useState<{ key: PastSet; recording: Recording } | null>(null)
-  // Whether the last analysis could be added to the past sets.
-  const [kept, setKept] = useState(true)
+  // What the last analysis is stored under, or null if the browser couldn't store it.
+  const [savedAs, setSavedAs] = useState<PastSet | null>(null)
   // A place on top of the video, where the labels panel can let you measure a frame.
   const [overlay, setOverlay] = useState<HTMLDivElement | null>(null)
 
@@ -188,7 +188,7 @@ export default function App() {
         },
         controller.signal,
       )
-      setKept(await keepSet(result.recording))
+      setSavedAs(await keepSet(result.recording))
       setStatus({ step: 'done', analysis: result })
     } catch (error) {
       showSkeleton(canvasRef.current, null)
@@ -349,6 +349,7 @@ export default function App() {
         {!clip && !restoring && past && (
           <OpenedSet
             recording={past.recording}
+            savedAs={past.key}
             onClose={() => setPast(null)}
             onDelete={() => handleDelete(past.key)}
           />
@@ -368,13 +369,18 @@ export default function App() {
 
         {/* The results: the frame on screen, how long it all took, and the file to keep. */}
         {analysis && video && (
-          <FramePanel recording={analysis.recording} player={video.player} canvasRef={canvasRef} />
+          <FramePanel
+            recording={analysis.recording}
+            savedAs={savedAs}
+            player={video.player}
+            canvasRef={canvasRef}
+          />
         )}
         {analysis && (
           <>
             <TimingPanel analysis={analysis} />
             <Typography variant="body2" color="textSecondary">
-              {describeKept(kept)}
+              {describeKept(savedAs !== null)}
             </Typography>
             <Button
               variant="outlined"

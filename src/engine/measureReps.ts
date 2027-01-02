@@ -21,6 +21,8 @@ export interface RepMeasures extends Rep {
   /** The angles in the lowest frame. The thigh is below 0 when the hip is lower than the knee. */
   knee: number | null
   thigh: number | null
+  /** How far the shin leans forward. That takes a knee that moves over the toes, and a bendy ankle. */
+  shin: number | null
   /** How far the torso leaned forward at most. */
   torso: number | null
   /** How long it took to go down, to stay at the bottom and to come up, in seconds. */
@@ -114,7 +116,7 @@ export function measureReps(
   fps: number,
   highest = SQUAT_LIMITS.halfway,
 ): RepMeasures[] {
-  const { knee, thigh, torso } = set.angles
+  const { knee, thigh, torso, shin } = set.angles
   const reps = findReps(set.joints, set.side).filter(({ bottom }) => {
     const lowest = thigh[bottom]
     // A knee that was hidden at the bottom says nothing about the depth, so the rep stays.
@@ -127,6 +129,7 @@ export function measureReps(
       ...rep,
       knee: knee[rep.bottom],
       thigh: thigh[rep.bottom],
+      shin: shin[rep.bottom],
       torso: leans.length > 0 ? Math.max(...leans) : null,
       descent: (from - rep.start) / fps,
       pause: (to - from) / fps,

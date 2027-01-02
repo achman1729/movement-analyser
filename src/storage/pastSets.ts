@@ -10,10 +10,11 @@ import { finished, withStore } from './database'
 /** When a set was analysed, in milliseconds since 1970, and the file name of its clip. */
 export type PastSet = [analysedAt: number, clip: string]
 
-/** Keeps the joints of a set. Gives false when the browser can't store them. */
-export async function keepSet(recording: Recording): Promise<boolean> {
+/** Keeps the joints of a set. Gives its key, or null when the browser can't store them. */
+export async function keepSet(recording: Recording): Promise<PastSet | null> {
   const key: PastSet = [Date.now(), recording.clip]
-  return (await withStore('past-sets', (store) => finished(store.put(recording, key)))) !== null
+  const stored = await withStore('past-sets', (store) => finished(store.put(recording, key)))
+  return stored === null ? null : key
 }
 
 /** All the sets on this device, the newest first. */

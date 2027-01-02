@@ -14,6 +14,7 @@ const GOOD: RepMeasures = {
   end: 20,
   knee: 60,
   thigh: 4,
+  shin: 34,
   torso: 35,
   descent: 1,
   pause: 0.1,

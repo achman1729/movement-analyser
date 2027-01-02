@@ -30,7 +30,7 @@ afterEach(() => {
 it('keeps sets until you delete them, the newest first', async () => {
   const now = vi.spyOn(Date, 'now')
   now.mockReturnValue(1000)
-  expect(await keepSet(set('monday.mp4'))).toBe(true)
+  expect(await keepSet(set('monday.mp4'))).toEqual([1000, 'monday.mp4'])
   now.mockReturnValue(2000)
   await keepSet(set('friday.mp4'))
   expect(await listSets()).toEqual([
@@ -55,11 +55,11 @@ it('works on a device that already kept a video before there were past sets', as
 
   await keepVideo({ name: 'squat' } as File)
   expect(await keptVideo()).toEqual({ name: 'squat' })
-  expect(await keepSet(set('squat.mp4'))).toBe(true)
+  expect(await keepSet(set('squat.mp4'))).not.toBeNull()
 })
 
 it('says so when the storage does not work', async () => {
   vi.stubGlobal('indexedDB', undefined)
-  expect(await keepSet(set('squat.mp4'))).toBe(false)
+  expect(await keepSet(set('squat.mp4'))).toBeNull()
   expect(await listSets()).toEqual([])
 })

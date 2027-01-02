@@ -13,6 +13,7 @@ const rep: RepMeasures = {
   end: 66,
   knee: 51.6,
   thigh: 4.8,
+  shin: 34,
   torso: 40.9,
   descent: 0.9,
   pause: 0.167,

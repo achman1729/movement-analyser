@@ -13,6 +13,7 @@ const rep = (thigh: number | null, ascent = 0.7): RepMeasures => ({
   end: 20,
   knee: 60,
   thigh,
+  shin: 34,
   torso: 35,
   descent: 0.9,
   pause: 0.1,

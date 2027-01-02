@@ -15,9 +15,11 @@ import { checkClip } from '../engine/checkClip'
 import { measureReps } from '../engine/measureReps'
 import { frameIndexAt, frameTime, type Recording } from '../engine/recording'
 import { keepMobility, keptMobility } from '../storage/keptMobility'
+import type { PastSet } from '../storage/pastSets'
 import { keepSetting, keptSetting } from '../storage/setting'
 import { followVideo, type Player } from '../video/followVideo'
 import { CheckPanel } from './CheckPanel'
+import { ComparePanel } from './ComparePanel'
 import { DepthPanel } from './DepthPanel'
 import { describeProblems } from './describeProblems'
 import { showSkeleton } from './drawSkeleton'
@@ -25,6 +27,8 @@ import { RepPanel } from './RepPanel'
 
 interface FramePanelProps {
   recording: Recording
+  /** What the recording is stored under, or null if the browser couldn't store it. */
+  savedAs: PastSet | null
   player: Player
   /** The canvas that lies over the player. */
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -39,7 +43,7 @@ function describe(name: AngleName, angle: number | null): string {
   return `${ANGLE_LABELS[name].toLowerCase()} ${value}`
 }
 
-export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanelProps>) {
+export function FramePanel({ recording, savedAs, player, canvasRef }: Readonly<FramePanelProps>) {
   const { frames, fps, view } = recording
   // The frame on screen.
   const [index, setIndex] = useState(0)
@@ -108,6 +112,9 @@ export function FramePanel({ recording, player, canvasRef }: Readonly<FramePanel
         <CheckPanel reps={reps} depthLimit={depthLimit} fps={fps} player={player} />
       )}
       <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />
+      {view === 'side' && reps.length > 0 && (
+        <ComparePanel reps={reps} savedAs={savedAs} highest={highest} />
+      )}
       <Paper component="section" variant="outlined" sx={{ p: 2 }}>
         <Typography>
           Frame {index + 1} of {frames.length} · {frameTime(index, fps).toFixed(2)} s

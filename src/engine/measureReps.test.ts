@@ -46,6 +46,7 @@ describe('measureReps', () => {
         end: 10,
         knee: 6,
         thigh: -6,
+        shin: 6,
         torso: 10,
         descent: 0.4,
         pause: 0.2,
