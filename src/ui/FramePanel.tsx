@@ -24,6 +24,7 @@ import { DepthPanel } from './DepthPanel'
 import { describeProblems } from './describeProblems'
 import { showSkeleton } from './drawSkeleton'
 import { LiftPanel } from './LiftPanel'
+import { OverlayPanel } from './OverlayPanel'
 import { RepPanel } from './RepPanel'
 
 interface FramePanelProps {
@@ -114,6 +115,7 @@ export function FramePanel({ recording, savedAs, player, canvasRef }: Readonly<F
       )}
       {view === 'side' && <LiftPanel recording={recording} set={set} reps={reps} player={player} />}
       <RepPanel reps={reps} index={index} total={frames.length} fps={fps} player={player} />
+      {view === 'side' && reps.length > 1 && <OverlayPanel set={set} reps={reps} />}
       {view === 'side' && reps.length > 0 && (
         <ComparePanel reps={reps} savedAs={savedAs} highest={highest} />
       )}
