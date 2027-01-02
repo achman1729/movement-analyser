@@ -63,7 +63,7 @@ A 2026 validation study of BlazePose, the model inside Pose Landmarker, found it
 
 ## Schedule
 
-Fourteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
+Fifteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ Fourteen epics fill seven build weeks. At 20 hours each that makes 140 hours, pl
 | 4 | [Epic 9: Count and measure reps](#epic-9-count-and-measure-reps)<br>Rep detection, per-rep metrics, evaluation script | The reps and their depth match your labels of the first clip |
 | 5 | [Epic 10: Check squat form](#epic-10-check-squat-form)<br>Squat profile, six checks, flags, warnings | Every check runs on your first clip, and the page calls them a trial |
 | 6 | [Epic 11: Take it to the gym](#epic-11-take-it-to-the-gym)<br>Guide screen, history, PWA | The app opens without internet and shows a saved set |
+| 6 | [Epic 15: Compare sets and follow the bar](#epic-15-compare-sets-and-follow-the-bar)<br>Two sets compared, old lifts judged, first rep over last, bar path | Each of the four works on your first clip or a drawn one, and says that it's a trial |
 | 7 | [Epic 14: Test with real videos](#epic-14-test-with-real-videos)<br>All the filming, your labels, tuned limits, refactoring, two gym sessions | Fault clips get flagged, clean reps stay quiet, and every target is met |
 | 7 | [Epic 12: Protect the app from hackers](#epic-12-protect-the-app-from-hackers)<br>List of attacks, safe accounts, hostile files, penetration test | The penetration test has no open finding of medium risk or higher |
 | 7 | [Epic 13: Log errors and speed](#epic-13-log-errors-and-speed)<br>Logs on the device, OpenSearch on your computer, signs of a break-in | An error, a slow analysis and a blocked address each show up in OpenSearch |
@@ -85,7 +86,7 @@ Fourteen epics fill seven build weeks. At 20 hours each that makes 140 hours, pl
 
 Every week has 20 hours, and week 8 is buffer.
 
-Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Epic 14 comes straight after Epic 11: the features are built on your first clip, and all further filming waits until then. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
+Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Epic 14 comes straight after Epics 11 and 15: the features are built on your first clip, and all further filming waits until then. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
 ## Squat form checks
 
@@ -210,7 +211,7 @@ These ideas wait until v1 meets every target, roughly in this order.
 
 1. **Front-view squat profile** for knees caving in and left–right balance.
 2. **Hack squat profile (side):** reuses the squat’s joints and rep signal. Depth comes from the knee angle, because you lean back on the machine. Keep the heel, consistency and slowing-rep checks, drop the torso, bar and back-rounding ones, and add one for hips lifting off the pad. Film one set first, to see whether the frame or plates hide your hip or knee.
-3. **Bar tracking:** tap a plate in the first frame and follow it with an OpenCV.js tracker for the true bar path. A full-size plate is 45 cm across, which gives the scale for bar speed.
+3. **Bar speed:** the app follows the plate since Epic 15, and a full-size plate is 45 cm across. That gives the scale for how fast the bar moves.
 4. **History:** compare sets and track depth and speed over the weeks.
 5. **More profiles:** deadlift and curls (side), overhead press (side and front), pull-ups (front and back) and rows (side and back); bench press last, as it is the hardest to track. Each one starts with its own accuracy check.
 6. **Back views:** test MediaPipe early, and move back-view profiles to RTMPose if it loses track of you.
@@ -487,6 +488,23 @@ This comes after Epic 11. The features before it are built and tested on one cli
 - [ ] **Feature 8: Confirm every target**
 
   Re-run the evaluation and check each target in this plan.
+
+### Epic 15: Compare sets and follow the bar
+
+Four things that show people what the app can do. It comes before Epic 14, so the filming there can test these too.
+
+- [ ] **Feature 1: Compare two sets**
+
+  Such as one with flat feet and one with raised heels. A difference only counts when it's larger than the spread between the reps.
+- [ ] **Feature 2: Judge old lifts**
+
+  Was it deep enough? This works on any side video, also a short clip that someone sends you, and saves a picture with the verdict.
+- [ ] **Feature 3: Lay the first rep over the last**
+
+  Both figures on the same ankle, to show what changes as you get tired.
+- [ ] **Feature 4: Follow the bar**
+
+  Press the plate once, and see the path of the bar over the video with how far it moved in centimetres.
 
 ### Buffer week
 

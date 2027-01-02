@@ -18,7 +18,7 @@ hero:
 
 features:
   - title: Build plan
-    details: What version 1 does, how the analysis works, and the fourteen epics that build it.
+    details: What version 1 does, how the analysis works, and the fifteen epics that build it.
     link: /build-plan
   - title: Release plan
     details: How features go into epics, and finished epics into the release branch with their notes.
