@@ -3,7 +3,7 @@
 
 ## Summary
 
-Version 1 is a personal web app that turns a side-view video of a squat set into a skeleton overlay, joint angles, a rep count and form feedback. At 20 hours a week it takes about 7 weeks, plus a buffer week.
+Version 1 is a personal web app that turns a side-view video of a squat set into a skeleton overlay, joint angles, a rep count, form feedback and how hard each muscle works. At 20 hours a week it takes about 8 weeks, plus a buffer week.
 
 - **Lift:** squat only, filmed side-on.
 - **User:** just you, so no accounts, backend or app store.
@@ -63,7 +63,7 @@ A 2026 validation study of BlazePose, the model inside Pose Landmarker, found it
 
 ## Schedule
 
-Fifteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plus a buffer week for anything that slips. Epic 16 comes after that, as the first addition to v1.
+Sixteen epics fill eight build weeks. At 20 hours each that makes 160 hours, plus a buffer week for anything that slips.
 
 | Week | Epic | Finished when |
 | --- | --- | --- |
@@ -82,10 +82,10 @@ Fifteen epics fill seven build weeks. At 20 hours each that makes 140 hours, plu
 | 7 | [Epic 14: Test with real videos](#epic-14-test-with-real-videos)<br>All the filming, your labels, tuned limits, refactoring, two gym sessions | Fault clips get flagged, clean reps stay quiet, and every target is met |
 | 7 | [Epic 12: Protect the app from hackers](#epic-12-protect-the-app-from-hackers)<br>List of attacks, safe accounts, hostile files, penetration test | The penetration test has no open finding of medium risk or higher |
 | 7 | [Epic 13: Log errors and speed](#epic-13-log-errors-and-speed)<br>Logs on the device, OpenSearch on your computer, signs of a break-in | An error, a slow analysis and a blocked address each show up in OpenSearch |
-| 8 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
-| After v1 | [Epic 16: Show how hard each muscle works](#epic-16-show-how-hard-each-muscle-works)<br>Tension from physics, your weight and the bar, muscles over the video, 3D figure, why it peaks | A squat shows which muscle works hardest at each moment, and why |
+| 8 | [Epic 16: Show how hard each muscle works](#epic-16-show-how-hard-each-muscle-works)<br>Tension from physics, your weight and the bar, muscles over the video, 3D figure, why it peaks | A squat shows which muscle works hardest at each moment, and why |
+| 9 | Buffer<br>Catch-up only; nothing new gets added | v1 is done: every target is met |
 
-Every week has 20 hours, and week 8 is buffer. Epic 16 has no weeks yet.
+Every week has 20 hours, and week 9 is buffer.
 
 Epic 4 doesn’t depend on Epic 3, so those two can run side by side. Features 1 to 4 of Epic 12 can come early too, because they protect the app from the day it goes online. Features 1 to 4 of Epic 13 can come right after Epic 5, so the logs help with every epic that follows. Epic 14 comes straight after Epics 11 and 15: the features are built on your first clip, and all further filming waits until then. Otherwise, start an epic only once the previous one has passed its check; if one fails, spend buffer time on it instead of carrying the gap forward. The [last section](#epics-and-features) breaks each epic into features.
 
